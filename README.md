@@ -1,0 +1,60 @@
+# Vending Layout Builder
+
+Mock up a 54-position coil vending cabinet with a side locker bank. Add products by
+pasting a product link, which pulls the name, description and photo. Set single or
+double coil widths and Min/Max, then preview and export a PNG. You can save as many
+machines as you like and switch between them.
+
+## Features
+
+- **Pull from link.** Paste any product page URL, or a direct image URL, and press
+  **Pull**. The app reads the page's product data (JSON-LD `Product`, then Open Graph
+  and Twitter tags, then `<title>` and meta description) and fills in the name,
+  description, SKU (if the page lists one) and photo. Everything stays editable, and
+  you can still upload a photo by hand.
+- **Machine library.** Every machine is saved automatically in the browser (IndexedDB,
+  which has plenty of room for photos). Use the **Machine** dropdown to switch.
+  **+ New**, **Duplicate** and **Delete** work on the current machine, and the
+  *Machine name* field names it in the list.
+- **Back up all / Import JSON.** Saves are per browser and per device. **Back up all**
+  downloads every machine in one file. **Import JSON** accepts that backup or a
+  single-layout export, including exports from the old builder, and adds them as new
+  machines.
+
+## Deploy for free
+
+`npm run build` produces one self-contained file, `dist/index.html`. The link pull
+works best with the small server function in this repo, so pick a host that runs it.
+
+### Netlify (recommended)
+1. Put this folder in a GitHub repo.
+2. In Netlify, choose **Add new site → Import an existing project** and pick the
+   repo. `netlify.toml` already sets the build command (`npm run build`), the publish
+   folder (`dist`) and the function (`/api/fetch-link`).
+
+### Cloudflare Pages
+1. Put this folder in a GitHub repo.
+2. In Cloudflare, go to **Workers & Pages → Create → Pages → Connect to Git**.
+   Set the build command to `npm run build` and the output directory to `dist`.
+   The `functions/` folder is picked up automatically.
+
+### Any static host (GitHub Pages, Netlify Drop, a USB stick…)
+Just serve `dist/index.html`. Everything works except that **Pull** falls back to
+free public CORS proxies (allorigins, corsproxy.io, codetabs). These are slower and
+less reliable, so use Netlify or Cloudflare if you pull links often.
+
+## Notes
+
+- Some big retailers block automated page requests. When that happens the app says
+  so, and you can type the name and upload the photo instead.
+- Photos are shrunk to 480 px JPEGs before saving, which keeps machines small and
+  lets PNG export work offline.
+- The function only fetches public `http(s)` URLs and refuses private or local
+  addresses.
+
+## Local development
+
+```
+npm install
+npm run dev        # builds, then serves on http://localhost:8788 with /api/fetch-link
+```
