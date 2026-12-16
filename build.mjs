@@ -1,6 +1,6 @@
 // Bundles the app into a single self-contained dist/index.html.
 import { build } from "esbuild";
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 
 // Bookmarklet: minified IIFE turned into a javascript: URL, injected as __BOOKMARKLET__
 const bm = await build({
@@ -38,4 +38,7 @@ const html = `<!DOCTYPE html>
 `;
 await mkdir("dist", { recursive: true });
 await writeFile("dist/index.html", html);
+// Spreadsheet library, loaded on demand by src/excel.js
+await mkdir("dist/vendor", { recursive: true });
+await copyFile("node_modules/exceljs/dist/exceljs.min.js", "dist/vendor/exceljs.min.js");
 console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB · bookmarklet ${(bookmarklet.length / 1024).toFixed(1)} KB`);

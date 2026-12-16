@@ -164,3 +164,20 @@ button.lk-door{cursor:pointer}
 .grab-setup p,.grab-setup li{font-size:14px;line-height:1.45;max-width:860px}
 .grab-setup ol{padding-left:20px;display:grid;gap:8px}
 .grab-link{background:#fff4d6;border:2px dashed #d18f00;color:#7a5400;cursor:grab;margin:4px 0}
+.item-list{margin-top:6px;background:#fff;border-radius:10px;padding:12px 14px 14px}
+.il-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.il-head h2{font-size:18px}
+.il-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
+.item-list table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+.item-list th{background:var(--fb);color:#fff;text-align:left;font-weight:700;font-size:13px;padding:8px 10px;white-space:nowrap;position:sticky;top:0}
+.item-list td{border-top:1px solid var(--line);padding:6px 10px;vertical-align:middle}
+.item-list tbody tr{cursor:pointer}
+.item-list tbody tr:nth-child(even){background:#f7f9fb}
+.item-list tbody tr:hover{background:#e8f0f9}
+.item-list .num{text-align:center;width:60px}
+.il-img{width:76px}
+.il-img img,.il-img .ph{width:60px;height:60px;object-fit:contain;display:block;background:#fff}
+.il-sku{font-weight:700;white-space:nowrap}
+.il-name{font-weight:600}
+.il-desc{font-size:12.5px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:560px}
+.item-list a{color:var(--accent);font-weight:600;white-space:nowrap}

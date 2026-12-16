@@ -3,6 +3,7 @@ import Machine from "./Machine.jsx";
 import Editor, { NEW_LOCKER } from "./Editor.jsx";
 import Preview from "./Preview.jsx";
 import GrabSetup from "./GrabSetup.jsx";
+import ItemList from "./ItemList.jsx";
 import { demoLayout } from "./demo.js";
 import { downloadJson } from "./download.js";
 import {
@@ -495,6 +496,8 @@ export default function App() {
           />
         )}
       </div>
+
+      <ItemList layout={layout} onOpen={onPlacement} setNotice={setNotice} />
 
       <section className="lower">
         <label className="check">

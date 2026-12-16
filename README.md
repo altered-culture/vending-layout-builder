@@ -18,6 +18,11 @@ machines as you like and switch between them.
   builder. Then open the product page in your own browser, click the bookmark, come back
   and press **📋 Paste** (or Ctrl/⌘+V). This fills in the name, description, SKU and
   photo. You can also paste a copied image, or drop an image file onto the editor.
+- **Item list + Excel export.** Under the machine, a list shows every product in
+  motor-position order (lockers last): image, motor position, SKU, description,
+  Min/Max and link. Click a row to edit it. **Export to Excel** downloads an `.xlsx`
+  with the photos embedded and clickable product links. The spreadsheet library loads
+  only when you export.
 - **Machine library.** Every machine is saved automatically in the browser (IndexedDB,
   which has plenty of room for photos). Use the **Machine** dropdown to switch.
   **+ New**, **Duplicate** and **Delete** work on the current machine, and the

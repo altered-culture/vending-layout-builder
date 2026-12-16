@@ -13,9 +13,10 @@ createServer(async (req, res) => {
     return res.end(Buffer.from(await out.arrayBuffer()));
   }
   try {
-    const html = await readFile("dist/index.html");
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end(html);
+    const file = url.pathname.startsWith("/vendor/") && !url.pathname.includes("..") ? `dist${url.pathname}` : "dist/index.html";
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" });
+    res.end(body);
   } catch {
     res.writeHead(500).end("Run npm run build first.");
   }
