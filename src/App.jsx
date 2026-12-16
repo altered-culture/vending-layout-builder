@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Machine from "./Machine.jsx";
 import Editor, { NEW_LOCKER } from "./Editor.jsx";
 import Preview from "./Preview.jsx";
+import GrabSetup from "./GrabSetup.jsx";
 import { demoLayout } from "./demo.js";
 import { downloadJson } from "./download.js";
 import {
@@ -522,9 +523,10 @@ export default function App() {
             Reset to 10–68
           </button>
         </details>
+        <GrabSetup />
         <p className="muted small">
           Tap an empty position to add a product, then paste a product link and press Pull to fill in the name, description and
-          photo. Tap a product to edit, move, or remove it. ↗ = pulled from link, M = manual entry, D = demo data. Machines are
+          photo (or use the Grab bookmark for sites that block Pull). Tap a product to edit, move, or remove it. ↗ = pulled from link, M = manual entry, D = demo data. Machines are
           saved in this browser on this device — use Back up all / Import JSON to move them to another device.
         </p>
       </section>

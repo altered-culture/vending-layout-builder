@@ -2,6 +2,18 @@
 import { build } from "esbuild";
 import { mkdir, writeFile } from "node:fs/promises";
 
+// Bookmarklet: minified IIFE turned into a javascript: URL, injected as __BOOKMARKLET__
+const bm = await build({
+  entryPoints: ["src/bookmarklet.js"],
+  bundle: true,
+  minify: true,
+  write: false,
+  format: "iife",
+  target: ["es2020", "safari15"],
+  legalComments: "none",
+});
+const bookmarklet = "javascript:" + encodeURIComponent(bm.outputFiles[0].text.trim());
+
 const result = await build({
   entryPoints: ["src/main.jsx"],
   bundle: true,
@@ -11,7 +23,7 @@ const result = await build({
   format: "iife",
   jsx: "automatic",
   target: ["es2020", "safari15"],
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', __BOOKMARKLET__: JSON.stringify(bookmarklet) },
   legalComments: "none",
 });
 const js = result.outputFiles.find((f) => f.path.endsWith(".js")).text;
@@ -26,4 +38,4 @@ const html = `<!DOCTYPE html>
 `;
 await mkdir("dist", { recursive: true });
 await writeFile("dist/index.html", html);
-console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB`);
+console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB · bookmarklet ${(bookmarklet.length / 1024).toFixed(1)} KB`);

@@ -156,3 +156,11 @@ button.lk-door{cursor:pointer}
 .modal-card.ask h2{font-size:18px}
 .modal-card.ask p{margin:0}
 .modal-actions.end{justify-content:flex-end}
+.paste-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.paste-row .small{flex:1;min-width:160px}
+.lookup-msg.warn{background:#fff7e6;border-color:#f2d79a}
+.grab-setup{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+.grab-setup summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
+.grab-setup p,.grab-setup li{font-size:14px;line-height:1.45;max-width:860px}
+.grab-setup ol{padding-left:20px;display:grid;gap:8px}
+.grab-link{background:#fff4d6;border:2px dashed #d18f00;color:#7a5400;cursor:grab;margin:4px 0}

@@ -72,7 +72,7 @@ export async function handleFetchLink(request) {
         ok: false,
         error:
           res.status === 403 || res.status === 429
-            ? `The site blocked the request (HTTP ${res.status}). Upload the photo and type the name instead.`
+            ? `This site blocks automatic requests (HTTP ${res.status}). Open the page in your browser, click the Grab bookmark, then press Paste here.`
             : `The site answered HTTP ${res.status}.`,
       },
       502

@@ -12,6 +12,12 @@ machines as you like and switch between them.
   and Twitter tags, then `<title>` and meta description) and fills in the name,
   description, SKU (if the page lists one) and photo. Everything stays editable, and
   you can still upload a photo by hand.
+- **Grab bookmark, for sites that block Pull (like Fastenal).** Some sites (Fastenal
+  uses Akamai bot protection) refuse server-side requests, so **Pull** gets "403 Access
+  Denied". Install the bookmark from the *Grab bookmark* panel at the bottom of the
+  builder. Then open the product page in your own browser, click the bookmark, come back
+  and press **📋 Paste** (or Ctrl/⌘+V). This fills in the name, description, SKU and
+  photo. You can also paste a copied image, or drop an image file onto the editor.
 - **Machine library.** Every machine is saved automatically in the browser (IndexedDB,
   which has plenty of room for photos). Use the **Machine** dropdown to switch.
   **+ New**, **Duplicate** and **Delete** work on the current machine, and the
@@ -46,7 +52,7 @@ less reliable, so use Netlify or Cloudflare if you pull links often.
 ## Notes
 
 - Some big retailers block automated page requests. When that happens the app says
-  so, and you can type the name and upload the photo instead.
+  so. Use the Grab bookmark instead.
 - Photos are shrunk to 480 px JPEGs before saving, which keeps machines small and
   lets PNG export work offline.
 - The function only fetches public `http(s)` URLs and refuses private or local

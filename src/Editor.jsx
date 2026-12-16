@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { COLS, label, minMaxError, parseQty } from "./layout.js";
 import { fileToThumb, pullFromLink } from "./linkImport.js";
 import { Placeholder } from "./Machine.jsx";
+import { parsePayload, patchFromPayload, readClipboard, readTransfer } from "./pasteImport.js";
 
 export const NEW_LOCKER = "__new__";
 
@@ -39,6 +40,59 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
     );
   }
 
+  async function applyTransfer(r) {
+    if (r.kind === "payload") {
+      const patch = await patchFromPayload(r.payload);
+      onChange(patch);
+      setPullMsg(
+        patch.image
+          ? { kind: "ok", text: "Pasted details from the Grab bookmark." }
+          : { kind: "warn", text: "Pasted the details, but no photo came with them. Copy the product image and paste it, or upload one." }
+      );
+    } else if (r.kind === "image") {
+      onChange({ image: r.image });
+      setPullMsg({ kind: "ok", text: "Photo pasted." });
+    } else if (r.kind === "url") {
+      onChange({ link: r.url });
+      setPullMsg({ kind: "warn", text: "Link pasted. Press Pull to fetch its details." });
+    } else if (r.kind === "denied") {
+      setPullMsg({ kind: "error", text: "The browser didn't allow reading the clipboard. Press Ctrl/⌘+V instead, or long-press the Product link box and choose Paste." });
+    } else {
+      setPullMsg({ kind: "warn", text: "Nothing usable on the clipboard. Use the Grab bookmark on the product page first, or copy the product image." });
+    }
+  }
+
+  // Ctrl/⌘+V anywhere while the editor is open: grab-bookmark data or an image.
+  // Plain text pasted into a text box is left alone.
+  const applyRef = useRef(applyTransfer);
+  applyRef.current = applyTransfer;
+  useEffect(() => {
+    const onPaste = (e) => {
+      const dt = e.clipboardData;
+      if (!dt) return;
+      const hasPayload = !!parsePayload(dt.getData("text/plain"));
+      const hasImage = [...(dt.files || [])].some((f) => f.type.startsWith("image/"));
+      if (!hasPayload && !hasImage) return;
+      e.preventDefault();
+      readTransfer(dt).then((r) => applyRef.current(r)).catch(() => {});
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+
+  async function onPasteButton() {
+    applyTransfer(await readClipboard());
+  }
+
+  async function onDrop(e) {
+    e.preventDefault();
+    try {
+      applyTransfer(await readTransfer(e.dataTransfer));
+    } catch {
+      setPullMsg({ kind: "error", text: "That couldn't be read as an image." });
+    }
+  }
+
   async function onFile(file) {
     if (!file) return;
     try {
@@ -56,7 +110,12 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
   const canSave = !pulling && !mmError && !(coil && spanError) && !(coil && startLbl == null);
 
   return (
-    <aside className={`editor${picking ? " collapsed" : ""}`} aria-label="Product editor">
+    <aside
+      className={`editor${picking ? " collapsed" : ""}`}
+      aria-label="Product editor"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+    >
       <div className="ed-head">
         <h2>{draft.isNew ? "Add product" : "Edit product"}</h2>
         <button type="button" className="icon-btn" onClick={onCancel} aria-label="Close editor">
@@ -91,6 +150,12 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
               {pulling ? "Pulling…" : "Pull"}
             </button>
           </form>
+          <div className="paste-row">
+            <button type="button" className="btn" onClick={onPasteButton} data-testid="paste-btn">
+              📋 Paste
+            </button>
+            <span className="muted small">From the Grab bookmark, or a copied product image. Ctrl/⌘+V works too.</span>
+          </div>
           <div className="status-line">
             {draft.source === "link" && <span className="pill ok">↗ Details pulled from link</span>}
             {draft.source === "demo" && <span className="pill demo">Demo data</span>}
