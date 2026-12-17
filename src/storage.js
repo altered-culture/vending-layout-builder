@@ -36,7 +36,7 @@ export function tx(mode, fn, storeName = STORE) {
         const t = d.transaction(storeName, mode);
         const store = t.objectStore(storeName);
         const out = fn(store);
-        t.oncomplete = () => resolve(out?.result ?? out);
+        t.oncomplete = () => resolve(out instanceof IDBRequest ? out.result : out);
         t.onerror = () => reject(t.error);
         t.onabort = () => reject(t.error);
       })

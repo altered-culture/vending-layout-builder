@@ -41,6 +41,14 @@ machines as you like and switch between them.
   which has plenty of room for photos). Use the **Machine** dropdown to switch.
   **+ New**, **Duplicate** and **Delete** work on the current machine, and the
   *Machine name* field names it in the list.
+- **Team sharing (Netlify).** Share machines and saved products with coworkers.
+  Set a `TEAM_PASSCODE` environment variable on the Netlify site (Site configuration →
+  Environment variables, at least 6 characters), redeploy, then press **Team sharing**
+  in the app and enter the passcode and your name. Everyone with the passcode sees and
+  edits the same machines. Data is kept in Netlify Blobs; each browser keeps a copy so
+  it works offline and syncs about every 30 seconds. If two people change the same
+  machine at once, both versions are kept ("… (my changes)"). Blank and demo machines
+  stay local until used.
 - **Back up all / Import JSON.** Saves are per browser and per device. **Back up all**
   downloads every machine in one file. **Import JSON** accepts that backup or a
   single-layout export, including exports from the old builder, and adds them as new

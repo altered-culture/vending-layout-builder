@@ -6,14 +6,16 @@ import GrabSetup from "./GrabSetup.jsx";
 import ItemList from "./ItemList.jsx";
 import useDragMove from "./useDragMove.js";
 import ProductsPanel from "./ProductsPanel.jsx";
-import { bootProducts, deleteProduct, draftPatch, isStandard, mergeBackup, mergeMany, placementsOf, productKey, putProducts } from "./products.js";
+import TeamPanel from "./TeamPanel.jsx";
+import { getTeam, leaveTeam, setTeam, syncTeam } from "./team.js";
+import { bootProducts, deleteProduct, draftPatch, isStandard, listProducts, mergeBackup, mergeMany, placementsOf, productKey, putProducts } from "./products.js";
 import { demoLayout } from "./demo.js";
 import { downloadJson } from "./download.js";
 import {
   APP_ID, COLS, addLocker, capacity, checkSpan, defaultLabels, deleteLocker, label, machineTitle, minMaxError,
   moveToLocker, movePlacement, newLayout, parseLayout, parseQty, removePlacement, swapPlacements, renameLocker, slug, uid, upsertPlacement, widthFor,
 } from "./layout.js";
-import { bootLibrary, deleteMachine, makeRecord, saveMachine, setActiveId } from "./storage.js";
+import { bootLibrary, deleteMachine, listMachines, makeRecord, saveMachine, setActiveId } from "./storage.js";
 import Icon, { LogoMark } from "./Icon.jsx";
 
 function draftFrom(p) {
@@ -80,6 +82,21 @@ export default function App() {
   const loadedRef = useRef(null); // layout object as loaded from storage (skip autosaving it)
   const pendingRef = useRef(null);
   const timerRef = useRef(null);
+  // team sharing
+  const [team, setTeamState] = useState(getTeam);
+  const [teamStatus, setTeamStatus] = useState({ state: "idle" });
+  const [teamOpen, setTeamOpen] = useState(false);
+  const teamRef = useRef(team);
+  teamRef.current = team;
+  const activeIdRef = useRef(null);
+  activeIdRef.current = activeId;
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const committedRef = useRef(null); // the active machine's layout as last written to storage
+  const syncingRef = useRef(false);
+  const syncAgainRef = useRef(false);
+  const syncTimerRef = useRef(null);
+  const runSyncRef = useRef(null);
 
   // ---------- library / autosave ----------
   useEffect(() => {
@@ -87,7 +104,7 @@ export default function App() {
       .then(({ machines, active }) => {
         setMachines(machines);
         setActive(active.id);
-        loadedRef.current = active.layout;
+        loadedRef.current = committedRef.current = active.layout;
         setLayout(active.layout);
         setReady(true);
         bootProducts(machines).then(applyProducts).catch(() => {});
@@ -151,6 +168,7 @@ export default function App() {
     pendingRef.current = null;
     try {
       await saveMachine(rec);
+      if (rec.id === activeIdRef.current && !pendingRef.current) committedRef.current = rec.layout;
       setStorageError(null);
     } catch (e) {
       setStorageError(
@@ -163,7 +181,7 @@ export default function App() {
 
   useEffect(() => {
     if (!ready || !activeId || layout === loadedRef.current) return;
-    const rec = { id: activeId, layout, updatedAt: new Date().toISOString() };
+    const rec = { id: activeId, layout, updatedAt: new Date().toISOString(), updatedBy: teamRef.current?.name || "" };
     pendingRef.current = rec;
     setMachines((ms) => ms.map((m) => (m.id === activeId ? rec : m)));
     clearTimeout(timerRef.current);
@@ -195,7 +213,7 @@ export default function App() {
   async function openMachine(rec) {
     await flush();
     closeEditor();
-    loadedRef.current = rec.layout;
+    loadedRef.current = committedRef.current = layoutRef.current = rec.layout;
     setLayout(rec.layout);
     setActive(rec.id);
     setActiveId(rec.id);
@@ -203,7 +221,7 @@ export default function App() {
 
   async function addMachine(lay, message) {
     await flush();
-    const rec = makeRecord(lay);
+    const rec = { ...makeRecord(lay), updatedBy: teamRef.current?.name || "" };
     try {
       await saveMachine(rec);
     } catch {}
@@ -249,6 +267,124 @@ export default function App() {
       },
     });
   }
+
+  // ---------- team sharing ----------
+  function scheduleSync(ms = 4000) {
+    if (!teamRef.current) return;
+    clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => runSyncRef.current?.(), ms);
+  }
+
+  async function runSync() {
+    const cfg = teamRef.current;
+    if (!cfg) return;
+    if (syncingRef.current) {
+      syncAgainRef.current = true;
+      return;
+    }
+    syncingRef.current = true;
+    clearTimeout(syncTimerRef.current);
+    setTeamStatus((s) => ({ ...s, state: "syncing" }));
+    let removedActive = false;
+    try {
+      await flush();
+      const out = await syncTeam(cfg, {
+        // never swap out the machine on screen while it has unsaved edits
+        canReplace: (id) => id !== activeIdRef.current || (!pendingRef.current && layoutRef.current === committedRef.current),
+        replaced: (rec) => {
+          if (rec.id !== activeIdRef.current) return;
+          loadedRef.current = committedRef.current = layoutRef.current = rec.layout;
+          setLayout(rec.layout);
+        },
+        removed: (id) => {
+          if (id === activeIdRef.current) removedActive = true;
+        },
+      });
+      if (teamRef.current !== cfg) return; // stopped sharing meanwhile
+      if (out.machines || out.conflicts.length) {
+        const list = await listMachines();
+        setMachines(list.map((r) => (pendingRef.current?.id === r.id ? pendingRef.current : r)));
+        if (removedActive) {
+          if (list.length) await openMachine(list[0]);
+          else await addMachine(newLayout());
+          setNotice({ kind: "warn", text: "A teammate deleted the machine you had open." });
+        }
+      }
+      if (out.products) applyProducts(await listProducts());
+      if (out.conflicts.length) {
+        const c = out.conflicts[0];
+        setNotice({
+          kind: "warn",
+          text: `${c.by || "A teammate"} changed "${c.title}" while you were editing it. Their version is kept; yours is saved as "${c.copy}".${out.conflicts.length > 1 ? ` (${out.conflicts.length} machines)` : ""}`,
+        });
+      }
+      if (out.again) syncAgainRef.current = true;
+      setTeamStatus({ state: "ok", at: Date.now() });
+    } catch (e) {
+      setTeamStatus({ state: "error", message: e.message, code: e.code });
+    } finally {
+      syncingRef.current = false;
+      if (syncAgainRef.current) {
+        syncAgainRef.current = false;
+        scheduleSync(2000);
+      }
+    }
+  }
+  runSyncRef.current = runSync;
+
+  useEffect(() => {
+    if (!ready || !team) return;
+    runSyncRef.current();
+    const tick = setInterval(() => document.visibilityState === "visible" && runSyncRef.current(), 30000);
+    const onShow = () => document.visibilityState === "visible" && runSyncRef.current();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(syncTimerRef.current);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [ready, team]);
+
+  // something changed here: share it a few seconds after the last edit
+  useEffect(() => {
+    if (ready) scheduleSync();
+  }, [machines, products, ready]);
+
+  function connectTeam(cfg) {
+    setTeam(cfg);
+    setTeamState(cfg);
+    setTeamOpen(false);
+    setNotice({ kind: "ok", text: "Team sharing is on. Sharing your machines now…" });
+  }
+
+  function renameInTeam(name) {
+    const cfg = { ...teamRef.current, name };
+    setTeam(cfg);
+    setTeamState(cfg);
+  }
+
+  function stopSharing() {
+    setAsk({
+      title: "Stop sharing on this device?",
+      message: "Your machines stay in this browser but stop syncing with the team. The team's copies aren't deleted.",
+      ok: "Stop sharing",
+      danger: true,
+      onOk: () => {
+        leaveTeam();
+        setTeamState(null);
+        setTeamStatus({ state: "idle" });
+        setTeamOpen(false);
+      },
+    });
+  }
+
+  const teamLabel = !team
+    ? "Team sharing"
+    : teamStatus.state === "syncing"
+      ? "Syncing…"
+      : teamStatus.state === "error"
+        ? "Sync problem"
+        : "Team · synced";
 
   // ---------- editing ----------
   const patch = (p) => setLayout((l) => ({ ...l, ...p, updatedAt: new Date().toISOString() }));
@@ -477,6 +613,7 @@ export default function App() {
             {sortedMachines.map((m) => (
               <option key={m.id} value={m.id}>
                 {machineTitle(m.layout)} · {m.layout.placements.length} item{m.layout.placements.length === 1 ? "" : "s"}
+                {team && m.updatedBy ? ` · ${m.updatedBy}` : ""}
               </option>
             ))}
           </select>
@@ -496,6 +633,15 @@ export default function App() {
           </button>
           <button type="button" className="btn ghost" onClick={loadDemo}>
             <Icon name="star" /> Add demo
+          </button>
+          <button
+            type="button"
+            className={`btn team-btn ${team ? teamStatus.state : "off"}`}
+            onClick={() => setTeamOpen(true)}
+            title={teamStatus.state === "error" ? teamStatus.message : "Share machines with coworkers"}
+            data-testid="open-team"
+          >
+            <span className="dot" /> {teamLabel}
           </button>
           <button type="button" className="btn ghost" onClick={exportAll} title="Download every saved machine as one JSON file">
             <Icon name="archive" /> Back up all
@@ -621,7 +767,8 @@ export default function App() {
           another product to swap them — on a touchscreen, press and hold first. Every product you save is remembered
           in Saved products: search it from the editor to reuse it in any machine, and mark a customer's standard items
           (same glasses, same PPE…) so they show first and you can see which ones a machine is missing. ↗ = pulled from
-          link, M = manual entry, D = demo data. Machines are saved in this browser on this device — use Back up all / Import JSON to move them.
+          link, M = manual entry, D = demo data. Machines are saved in this browser; turn on Team sharing to share them with coworkers, or use Back up
+          all / Import JSON to move them by file.
         </p>
       </section>
       {productsOpen && (
@@ -634,6 +781,17 @@ export default function App() {
           onDelete={forgetProduct}
           onPlace={placeProduct}
           setNotice={setNotice}
+        />
+      )}
+      {teamOpen && (
+        <TeamPanel
+          team={team}
+          status={teamStatus}
+          onConnect={connectTeam}
+          onLeave={stopSharing}
+          onRename={renameInTeam}
+          onSyncNow={() => runSyncRef.current()}
+          onClose={() => setTeamOpen(false)}
         />
       )}
       {ask && <Dialog ask={ask} onClose={() => setAsk(null)} />}

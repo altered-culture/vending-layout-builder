@@ -49,7 +49,10 @@ export function mergeProduct(existing, p, { customer, standard, keepExisting = f
   if (customer) out.customers = addName(out.customers, customer);
   if (customer && standard === true) out.standards = addName(out.standards, customer);
   if (customer && standard === false) out.standards = dropName(out.standards, customer);
-  if (!keepExisting || !existing) out.updatedAt = now;
+  // the change time moves whenever something real changed (team sharing relies on it)
+  const { updatedAt: _a, ...before } = existing || {};
+  const { updatedAt: _b, ...after } = out;
+  out.updatedAt = existing && JSON.stringify(before) === JSON.stringify(after) ? existing.updatedAt : now;
   return out;
 }
 
@@ -71,27 +74,47 @@ export function mergeMany(products, items, opts = {}) {
 
 // Restore products from a backup file: new ones are added, ones already saved
 // keep their details and gain the backup's customers and standards.
+const str = (v) => (typeof v === "string" ? v : "");
+const names = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+
+// A product record from outside (backup file, team storage) with only known fields.
+export function cleanProduct(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const p = {
+    sku: str(raw.sku),
+    name: str(raw.name),
+    description: str(raw.description),
+    link: str(raw.link),
+    image: typeof raw.image === "string" && /^(data:image\/|https?:)/.test(raw.image) ? raw.image : null,
+    source: str(raw.source) || "manual",
+  };
+  const key = productKey(p);
+  if (!key) return null;
+  return {
+    ...p,
+    key,
+    customers: names(raw.customers).reduce(addName, []),
+    standards: names(raw.standards).reduce(addName, []),
+    createdAt: str(raw.createdAt) || new Date().toISOString(),
+    updatedAt: str(raw.updatedAt) || new Date().toISOString(),
+  };
+}
+
 export function mergeBackup(products, list) {
   const byKey = new Map(products.map((p) => [p.key, p]));
   const changed = [];
   for (const raw of Array.isArray(list) ? list : []) {
-    if (!raw || typeof raw !== "object") continue;
-    const p = {
-      sku: typeof raw.sku === "string" ? raw.sku : "",
-      name: typeof raw.name === "string" ? raw.name : "",
-      description: typeof raw.description === "string" ? raw.description : "",
-      link: typeof raw.link === "string" ? raw.link : "",
-      image: typeof raw.image === "string" && /^(data:image\/|https?:)/.test(raw.image) ? raw.image : null,
-      source: typeof raw.source === "string" ? raw.source : "manual",
-    };
-    let next = mergeProduct(byKey.get(productKey(p)), p, { keepExisting: true });
+    const p = cleanProduct(raw);
+    if (!p) continue;
+    let next = mergeProduct(byKey.get(p.key), p, { keepExisting: true });
     if (!next) continue;
-    const names = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
-    next = {
+    const merged = {
       ...next,
-      customers: names(raw.customers).reduce(addName, next.customers),
-      standards: names(raw.standards).reduce(addName, next.standards),
+      customers: p.customers.reduce(addName, next.customers),
+      standards: p.standards.reduce(addName, next.standards),
     };
+    if (JSON.stringify(merged) !== JSON.stringify(next)) merged.updatedAt = new Date().toISOString();
+    next = merged;
     byKey.set(next.key, next);
     changed.push(next);
   }
@@ -109,6 +132,10 @@ export async function listProducts() {
 export function putProducts(list) {
   if (!list.length) return Promise.resolve();
   return tx("readwrite", (s) => void list.forEach((r) => s.put(r)), PRODUCTS);
+}
+
+export function getProduct(key) {
+  return tx("readonly", (s) => s.get(key), PRODUCTS);
 }
 
 export function deleteProduct(key) {

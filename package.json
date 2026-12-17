@@ -7,6 +7,7 @@
     "dev": "node build.mjs && node dev-server.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "exceljs": "^4.4.0",
     "html-to-image": "^1.11.13",
     "react": "^19.3.1",
