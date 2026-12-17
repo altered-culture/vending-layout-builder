@@ -4,6 +4,7 @@ import { newLayout, parseLayout, uid } from "./layout.js";
 
 const DB_NAME = "vending-layout-builder";
 const STORE = "machines";
+export const PRODUCTS = "products";
 const ACTIVE_KEY = "vlb:active-machine";
 const LEGACY_KEY = "fvlb:layout:v1"; // single-layout autosave from the old builder
 
@@ -11,21 +12,29 @@ let dbPromise = null;
 function db() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id" });
-      req.onsuccess = () => resolve(req.result);
+      const req = indexedDB.open(DB_NAME, 2);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" });
+        if (!d.objectStoreNames.contains(PRODUCTS)) d.createObjectStore(PRODUCTS, { keyPath: "key" });
+      };
+      req.onsuccess = () => {
+        // let a newer version of the app (open in another tab) upgrade the database
+        req.result.onversionchange = () => req.result.close();
+        resolve(req.result);
+      };
       req.onerror = () => reject(req.error);
     });
   }
   return dbPromise;
 }
 
-function tx(mode, fn) {
+export function tx(mode, fn, storeName = STORE) {
   return db().then(
     (d) =>
       new Promise((resolve, reject) => {
-        const t = d.transaction(STORE, mode);
-        const store = t.objectStore(STORE);
+        const t = d.transaction(storeName, mode);
+        const store = t.objectStore(storeName);
         const out = fn(store);
         t.oncomplete = () => resolve(out?.result ?? out);
         t.onerror = () => reject(t.error);

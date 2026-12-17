@@ -5,7 +5,8 @@ import Preview from "./Preview.jsx";
 import GrabSetup from "./GrabSetup.jsx";
 import ItemList from "./ItemList.jsx";
 import useDragMove from "./useDragMove.js";
-import DashboardImport from "./DashboardImport.jsx";
+import ProductsPanel from "./ProductsPanel.jsx";
+import { bootProducts, deleteProduct, draftPatch, isStandard, mergeBackup, mergeMany, placementsOf, productKey, putProducts } from "./products.js";
 import { demoLayout } from "./demo.js";
 import { downloadJson } from "./download.js";
 import {
@@ -72,7 +73,9 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [storageError, setStorageError] = useState(null);
   const [ask, setAsk] = useState(null);
-  const [importOpen, setImportOpen] = useState(false);
+  const [products, setProducts] = useState([]);
+  const [productsOpen, setProductsOpen] = useState(false);
+  const productsRef = useRef([]);
   const importRef = useRef(null);
   const loadedRef = useRef(null); // layout object as loaded from storage (skip autosaving it)
   const pendingRef = useRef(null);
@@ -87,6 +90,7 @@ export default function App() {
         loadedRef.current = active.layout;
         setLayout(active.layout);
         setReady(true);
+        bootProducts(machines).then(applyProducts).catch(() => {});
       })
       .catch(() => {
         setStorageError("This browser blocked local storage (private mode?), so machines won't be saved. Use Export JSON to keep a copy.");
@@ -96,6 +100,49 @@ export default function App() {
         setReady(true);
       });
   }, []);
+
+  // ---------- saved products ----------
+  function applyProducts(list) {
+    productsRef.current = list;
+    setProducts(list);
+  }
+
+  function remember(items, opts) {
+    const r = mergeMany(productsRef.current, items, opts);
+    if (!r.changed.length) return;
+    applyProducts(r.products);
+    putProducts(r.changed).catch(() => {});
+  }
+
+  function toggleStandard(prod, customer, on) {
+    remember([{ p: prod, customer, standard: on }], { keepExisting: true });
+  }
+
+  function forgetProduct(prod) {
+    setAsk({
+      title: "Remove from saved products?",
+      message: `"${prod.name || prod.sku}" will no longer be offered when adding products. Machines that already use it keep it.`,
+      ok: "Remove",
+      danger: true,
+      onOk: () => {
+        deleteProduct(prod.key).catch(() => {});
+        applyProducts(productsRef.current.filter((p) => p.key !== prod.key));
+      },
+    });
+  }
+
+  function placeProduct(prod) {
+    setProductsOpen(false);
+    setSaveError(null);
+    setDraft(blankDraft(draftPatch(prod)));
+    setPicking(true);
+  }
+
+  const stdKeys = useMemo(
+    () => new Set(products.filter((p) => isStandard(p, layout.customer)).map((p) => p.key)),
+    [products, layout.customer]
+  );
+  const isStd = (p) => stdKeys.has(productKey(p));
 
   const flush = useCallback(async () => {
     clearTimeout(timerRef.current);
@@ -276,6 +323,7 @@ export default function App() {
     const res = upsertPlacement(base, p);
     if (!res.ok) return setSaveError(`Not saved: ${res.error}${draft.isNew ? "" : " The product stays where it was."}`);
     setLayout(res.layout);
+    remember([{ p, customer: layout.customer, standard: draft.standard }]);
     closeEditor();
   }
 
@@ -304,17 +352,6 @@ export default function App() {
     },
   });
 
-  async function onDashboardImport(lay, target, result) {
-    setImportOpen(false);
-    const msg = `Imported ${result.placed} product${result.placed === 1 ? "" : "s"}${result.skipped.length ? ` (${result.skipped.length} skipped)` : ""}.`;
-    if (target === "new") await addMachine(lay, `${msg} Saved as a new machine.`);
-    else {
-      closeEditor();
-      setLayout(lay);
-      setNotice({ kind: result.skipped.length ? "warn" : "ok", text: msg });
-    }
-  }
-
   // ---------- import / export ----------
   function exportCurrent() {
     downloadJson(layout, `${slug(layout.customer, layout.machine)}-layout.json`);
@@ -323,7 +360,7 @@ export default function App() {
   async function exportAll() {
     await flush();
     downloadJson(
-      { app: APP_ID, kind: "library", version: 1, exportedAt: new Date().toISOString(), machines: machines.map((m) => m.layout) },
+      { app: APP_ID, kind: "library", version: 1, exportedAt: new Date().toISOString(), machines: machines.map((m) => m.layout), products: productsRef.current },
       `vending-machines-backup-${new Date().toISOString().slice(0, 10)}.json`
     );
   }
@@ -338,7 +375,15 @@ export default function App() {
       } catch {
         return setNotice({ kind: "error", text: "That file isn't valid JSON." });
       }
-      const items = data?.kind === "library" && Array.isArray(data.machines) ? data.machines : [data];
+      const isLibrary = data?.kind === "library" && Array.isArray(data.machines);
+      const items = isLibrary ? data.machines : [data];
+      let restored = 0;
+      if (isLibrary && Array.isArray(data.products)) {
+        const r = mergeBackup(productsRef.current, data.products);
+        restored = r.changed.length;
+        applyProducts(r.products);
+        putProducts(r.changed).catch(() => {});
+      }
       const good = [];
       const errors = [];
       items.forEach((item, i) => {
@@ -346,7 +391,11 @@ export default function App() {
         if (r.ok) good.push(r.layout);
         else errors.push(`${items.length > 1 ? `Machine ${i + 1}: ` : ""}${r.errors.slice(0, 3).join(" ")}`);
       });
-      if (!good.length) return setNotice({ kind: "error", text: `Import rejected. ${errors.slice(0, 2).join(" ")}` });
+      if (!good.length) {
+        if (restored && !items.length) return setNotice({ kind: "ok", text: `Restored ${restored} saved products.` });
+        return setNotice({ kind: "error", text: `Import rejected. ${errors.slice(0, 2).join(" ")}` });
+      }
+      remember(placementsOf(good), { keepExisting: true });
       await flush();
       const recs = good.map((l) => makeRecord(l));
       for (const r of recs) {
@@ -358,7 +407,7 @@ export default function App() {
       await openMachine(recs[0]);
       setNotice({
         kind: errors.length ? "warn" : "ok",
-        text: `Imported ${recs.length} machine${recs.length === 1 ? "" : "s"} as new entries.${errors.length ? ` Skipped ${errors.length}: ${errors[0]}` : ""}`,
+        text: `Imported ${recs.length} machine${recs.length === 1 ? "" : "s"} as new entries.${restored ? ` Restored ${restored} saved products.` : ""}${errors.length ? ` Skipped ${errors.length}: ${errors[0]}` : ""}`,
       });
     };
     reader.readAsText(file);
@@ -442,8 +491,8 @@ export default function App() {
           <button type="button" className="btn danger" onClick={removeMachine} data-testid="del-machine">
             <Icon name="trash" /> Delete
           </button>
-          <button type="button" className="btn" onClick={() => setImportOpen(true)} data-testid="dash-import">
-            <Icon name="table" /> Import from dashboard
+          <button type="button" className="btn" onClick={() => (closeEditor(), setProductsOpen(true))} data-testid="open-products">
+            <Icon name="box" /> Saved products <small className="muted">({products.length})</small>
           </button>
           <button type="button" className="btn ghost" onClick={loadDemo}>
             <Icon name="star" /> Add demo
@@ -522,6 +571,7 @@ export default function App() {
         {draft && (
           <Editor
             layout={layout}
+            products={products}
             draft={draft}
             spanError={spanError}
             saveError={saveError}
@@ -535,7 +585,7 @@ export default function App() {
         )}
       </div>
 
-      <ItemList layout={layout} onOpen={onPlacement} setNotice={setNotice} />
+      <ItemList layout={layout} onOpen={onPlacement} setNotice={setNotice} isStd={isStd} />
 
       <section className="lower">
         <label className="check">
@@ -568,13 +618,25 @@ export default function App() {
         <p className="muted small">
           Tap an empty position to add a product, then paste a product link and press Pull (or use the Grab bookmark) to
           fill in the name, description and photo. Tap a product to edit it. Drag a product to move it, or drop it on
-          another product to swap them — on a touchscreen, press and hold first. Import from dashboard builds a machine
-          from rows copied out of the vending dashboard. ↗ = pulled from link, I = imported, M = manual entry, D = demo
-          data. Machines are saved in this browser on this device — use Back up all / Import JSON to move them.
+          another product to swap them — on a touchscreen, press and hold first. Every product you save is remembered
+          in Saved products: search it from the editor to reuse it in any machine, and mark a customer's standard items
+          (same glasses, same PPE…) so they show first and you can see which ones a machine is missing. ↗ = pulled from
+          link, M = manual entry, D = demo data. Machines are saved in this browser on this device — use Back up all / Import JSON to move them.
         </p>
       </section>
+      {productsOpen && (
+        <ProductsPanel
+          products={products}
+          machines={machines}
+          layout={layout}
+          onClose={() => setProductsOpen(false)}
+          onToggleStandard={toggleStandard}
+          onDelete={forgetProduct}
+          onPlace={placeProduct}
+          setNotice={setNotice}
+        />
+      )}
       {ask && <Dialog ask={ask} onClose={() => setAsk(null)} />}
-      {importOpen && <DashboardImport current={layout} onClose={() => setImportOpen(false)} onImport={onDashboardImport} />}
     </div>
   );
 }

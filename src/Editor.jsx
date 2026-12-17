@@ -4,10 +4,12 @@ import { fileToThumb, pullFromLink } from "./linkImport.js";
 import { Placeholder } from "./Machine.jsx";
 import { parsePayload, patchFromPayload, readClipboard, readTransfer } from "./pasteImport.js";
 import Icon from "./Icon.jsx";
+import ProductPicker from "./ProductPicker.jsx";
+import { draftPatch, isStandard, productKey } from "./products.js";
 
 export const NEW_LOCKER = "__new__";
 
-export default function Editor({ layout, draft, spanError, saveError, picking, onChange, onSave, onCancel, onRemove, onPick }) {
+export default function Editor({ layout, products = [], draft, spanError, saveError, picking, onChange, onSave, onCancel, onRemove, onPick }) {
   const [pulling, setPulling] = useState(false);
   const [pullMsg, setPullMsg] = useState(null); // { kind: "ok"|"warn"|"error", text }
   const fileRef = useRef(null);
@@ -103,6 +105,20 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
     }
   }
 
+  const customer = layout.customer.trim();
+  const key = productKey(draft);
+  const saved = key ? products.find((p) => p.key === key) : null;
+  const standard = draft.standard ?? isStandard(saved, customer);
+  // SKU typed that matches a saved product with details this draft lacks
+  const offerSaved =
+    saved && productKey({ sku: draft.sku }) === key &&
+    ((!draft.name.trim() && saved.name) || (!draft.image && saved.image) || (!draft.description.trim() && saved.description));
+
+  function applySaved(p) {
+    onChange(draftPatch(p));
+    setPullMsg({ kind: "ok", text: `Filled in from saved product${p.sku ? ` ${p.sku}` : ""}.` });
+  }
+
   const coil = draft.type !== "locker";
   const startLbl = draft.row != null && draft.col != null ? label(layout, draft.row, draft.col) : null;
   const width = draft.type === "single" ? 1 : draft.positions;
@@ -133,6 +149,7 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
         </div>
       ) : (
         <div className="ed-body">
+          <ProductPicker products={products} customer={customer} onPick={applySaved} />
           <form className="sku-row" onSubmit={pull}>
             <label className="field grow">
               <span>Product link</span>
@@ -183,6 +200,16 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
             </span>
             <input data-testid="sku-input" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={draft.sku} onChange={(e) => onChange({ sku: e.target.value })} />
           </label>
+          {offerSaved && (
+            <div className="saved-match" data-testid="saved-match">
+              <span>
+                Saved product: <b>{saved.name || saved.sku}</b>
+              </span>
+              <button type="button" className="btn" onClick={() => applySaved(saved)}>
+                Use saved details
+              </button>
+            </div>
+          )}
 
           <div className="img-row">
             <div className="thumb big">{draft.image ? <img src={draft.image} alt="Product" /> : <Placeholder />}</div>
@@ -286,6 +313,26 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
             </label>
           </div>
           {mmError && <p className="note error">{mmError}</p>}
+
+          {customer ? (
+            <label className={`check std-check${standard ? " on" : ""}`}>
+              <input
+                type="checkbox"
+                data-testid="std-check"
+                disabled={!key}
+                checked={!!standard}
+                onChange={(e) => onChange({ standard: e.target.checked })}
+              />
+              <span>
+                <b>★ {customer} standard</b>
+                <small className="muted">
+                  {key ? ` Shows first when building any ${customer} machine.` : " Add a SKU or name first."}
+                </small>
+              </span>
+            </label>
+          ) : (
+            <p className="muted small">Fill in the machine's Customer to mark products as that customer's standard.</p>
+          )}
           {saveError && <p className="note error">{saveError}</p>}
 
           <div className="ed-actions">

@@ -27,12 +27,16 @@ machines as you like and switch between them.
   product to swap the two. Lockers work the same way. On a phone or tablet, press and
   hold a product for a moment, then drag. Green means the drop fits; red means it
   doesn't, and nothing changes.
-- **Import from dashboard.** Copy the List View table from the vending dashboard (from
-  the header row down) and paste it into **Import from dashboard**, or choose a
-  CSV/Excel file. Check the column guesses, then import into a new machine or replace
-  the current one's items. Neighbouring positions like `40,41` become a double coil,
-  `L1`-style positions become lockers, and rows whose position isn't on the machine
-  are listed and skipped.
+- **Saved products and customer standards.** Every product you save in any machine is
+  remembered under **Saved products** (matched by SKU, or by name if there's no SKU).
+  In the product editor, search *Use a saved product* to fill in the name, description,
+  photo and link in one click, or type a SKU and press *Use saved details*. Fill in the
+  machine's **Customer** (e.g. JCB) to mark products as that customer's standard
+  (same glasses, same PPE, same batteries…). Standards show first when building any
+  machine for that customer, get a ★ in the item list, and the Saved products window
+  shows which standards the current machine is missing, with **Add to machine** for
+  each. The list (or one customer's standards) exports to Excel. **Back up all**
+  includes saved products.
 - **Machine library.** Every machine is saved automatically in the browser (IndexedDB,
   which has plenty of room for photos). Use the **Machine** dropdown to switch.
   **+ New**, **Duplicate** and **Delete** work on the current machine, and the

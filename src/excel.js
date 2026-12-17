@@ -65,64 +65,62 @@ function toJpegBase64(src, size = 160) {
 
 const PX_PER_PT = 4 / 3;
 
-export async function exportExcel(layout) {
+// Shared sheet writer: photo in column A, then `columns`; row 1 title,
+// row 2 subtitle, row 3 header, data from row 4.
+async function writeSheet({ sheetName, title, subtitle, columns, rows, filename }) {
   const ExcelJS = await loadExcelJS();
-  const rows = itemRows(layout);
   const wb = new ExcelJS.Workbook();
   wb.creator = "Vending Layout Builder";
   wb.created = new Date();
-  const ws = wb.addWorksheet("Item list", { views: [{ state: "frozen", ySplit: 3 }] });
+  const ws = wb.addWorksheet(sheetName, { views: [{ state: "frozen", ySplit: 3 }] });
+  const all = [{ header: "Image", width: 13 }, ...columns];
+  const n = all.length;
+  const last = String.fromCharCode(64 + n);
+  ws.columns = all.map((c) => ({ width: c.width }));
 
-  ws.columns = [
-    { key: "image", width: 13 },
-    { key: "position", width: 11 },
-    { key: "sku", width: 16 },
-    { key: "name", width: 44 },
-    { key: "min", width: 7 },
-    { key: "max", width: 7 },
-    { key: "link", width: 40 },
-    { key: "type", width: 12 },
-    { key: "details", width: 60 },
-  ];
-
-  const title = [layout.customer, layout.machine, layout.location].filter(Boolean).join(" · ") || "Vending machine";
-  ws.mergeCells("A1:I1");
-  ws.getCell("A1").value = `Proposed layout — ${title}`;
+  ws.mergeCells(`A1:${last}1`);
+  ws.getCell("A1").value = title;
   ws.getCell("A1").font = { bold: true, size: 14, color: { argb: "FF1F5FAE" } };
-  ws.mergeCells("A2:I2");
-  ws.getCell("A2").value = `${rows.length} products · exported ${new Date().toLocaleDateString()}`;
+  ws.mergeCells(`A2:${last}2`);
+  ws.getCell("A2").value = subtitle;
   ws.getCell("A2").font = { italic: true, color: { argb: "FF64707D" } };
 
   const header = ws.getRow(3);
-  header.values = ["Image", "Motor Position", "SKU", "Description", "Min", "Max", "Product Link", "Type", "Details"];
+  header.values = all.map((c) => c.header);
   header.height = 22;
   header.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F5FAE" } };
     cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
   });
-  ws.autoFilter = { from: "B3", to: "I3" };
+  ws.autoFilter = { from: "B3", to: `${last}3` };
   ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "3:3", margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
 
   const ROW_PT = 66;
   const border = { style: "thin", color: { argb: "FFD3D9E0" } };
   for (let i = 0; i < rows.length; i++) {
-    const { p, position, type } = rows[i];
+    const row = rows[i];
     const r = ws.getRow(4 + i);
-    r.values = [null, position, p.sku || "", p.name || "", p.min ?? "TBD", p.max ?? "TBD", null, type, p.description || ""];
-    if (p.link) r.getCell(7).value = { text: p.link, hyperlink: p.link };
-    r.getCell(7).font = { color: { argb: "FF0B5CAB" }, underline: true };
+    r.values = [null, ...columns.map((c) => (c.link ? null : row[c.key] ?? ""))];
     r.height = ROW_PT;
-    r.eachCell({ includeEmpty: true }, (cell, col) => {
-      if (col > 9) return;
-      cell.border = { top: border, left: border, bottom: border, right: border };
-      cell.alignment = { vertical: "middle", wrapText: col === 4 || col === 9, horizontal: col === 2 || col === 5 || col === 6 ? "center" : "left" };
+    columns.forEach((c, j) => {
+      const cell = r.getCell(j + 2);
+      if (c.link) {
+        if (row[c.key]) cell.value = { text: row[c.key], hyperlink: row[c.key] };
+        cell.font = { color: { argb: "FF0B5CAB" }, underline: true };
+      }
+      if (c.bold) cell.font = { bold: true };
+      if (c.text) cell.numFmt = "@"; // keep leading zeros on SKUs
     });
-    r.getCell(2).font = { bold: true };
-    r.getCell(3).numFmt = "@"; // keep leading zeros on SKUs
+    r.eachCell({ includeEmpty: true }, (cell, col) => {
+      if (col > n) return;
+      const c = all[col - 1];
+      cell.border = { top: border, left: border, bottom: border, right: border };
+      cell.alignment = { vertical: "middle", wrapText: !!c.wrap, horizontal: c.center ? "center" : "left" };
+    });
 
-    if (p.image) {
-      const img = await toJpegBase64(p.image);
+    if (row.image) {
+      const img = await toJpegBase64(row.image);
       if (img) {
         const id = wb.addImage({ base64: img.base64, extension: "jpeg" });
         const box = ROW_PT * PX_PER_PT - 8; // fit inside the row, keep aspect
@@ -133,8 +131,53 @@ export async function exportExcel(layout) {
   }
 
   const buf = await wb.xlsx.writeBuffer();
-  downloadBlob(
-    new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-    `${slug(layout.customer, layout.machine)}-item-list.xlsx`
-  );
+  downloadBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), filename);
+}
+
+export function exportExcel(layout) {
+  const rows = itemRows(layout).map(({ p, position, type }) => ({
+    image: p.image, position, sku: p.sku || "", name: p.name || "", min: p.min ?? "TBD", max: p.max ?? "TBD",
+    link: p.link || "", type, details: p.description || "",
+  }));
+  const title = [layout.customer, layout.machine, layout.location].filter(Boolean).join(" · ") || "Vending machine";
+  return writeSheet({
+    sheetName: "Item list",
+    title: `Proposed layout — ${title}`,
+    subtitle: `${rows.length} products · exported ${new Date().toLocaleDateString()}`,
+    columns: [
+      { key: "position", header: "Motor Position", width: 11, bold: true, center: true },
+      { key: "sku", header: "SKU", width: 16, text: true },
+      { key: "name", header: "Description", width: 44, wrap: true },
+      { key: "min", header: "Min", width: 7, center: true },
+      { key: "max", header: "Max", width: 7, center: true },
+      { key: "link", header: "Product Link", width: 40, link: true },
+      { key: "type", header: "Type", width: 12 },
+      { key: "details", header: "Details", width: 60, wrap: true },
+    ],
+    rows,
+    filename: `${slug(layout.customer, layout.machine)}-item-list.xlsx`,
+  });
+}
+
+// Saved products list, e.g. a customer's standard products.
+export function exportProductsExcel(products, { title, filename, usedIn = () => "" }) {
+  const rows = products.map((p) => ({
+    image: p.image, sku: p.sku || "", name: p.name || "", details: p.description || "", link: p.link || "",
+    standards: (p.standards || []).join(", "), used: usedIn(p),
+  }));
+  return writeSheet({
+    sheetName: "Products",
+    title,
+    subtitle: `${rows.length} products · exported ${new Date().toLocaleDateString()}`,
+    columns: [
+      { key: "sku", header: "SKU", width: 16, text: true, bold: true },
+      { key: "name", header: "Description", width: 44, wrap: true },
+      { key: "details", header: "Details", width: 56, wrap: true },
+      { key: "link", header: "Product Link", width: 40, link: true },
+      { key: "standards", header: "Standard for", width: 16, wrap: true },
+      { key: "used", header: "Used in", width: 30, wrap: true },
+    ],
+    rows,
+    filename,
+  });
 }

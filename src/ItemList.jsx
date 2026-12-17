@@ -4,7 +4,7 @@ import { exportExcel } from "./excel.js";
 import { Placeholder } from "./Machine.jsx";
 import Icon from "./Icon.jsx";
 
-export default function ItemList({ layout, onOpen, setNotice }) {
+export default function ItemList({ layout, onOpen, setNotice, isStd = () => false }) {
   const rows = itemRows(layout);
   const [busy, setBusy] = useState(false);
 
@@ -51,7 +51,14 @@ export default function ItemList({ layout, onOpen, setNotice }) {
                     <b>{position}</b>
                     <div className="muted small">{type}</div>
                   </td>
-                  <td className="il-sku">{p.sku || "—"}</td>
+                  <td className="il-sku">
+                    {p.sku || "—"}
+                    {isStd(p) && (
+                      <span className="il-std" title={`${layout.customer.trim()} standard product`}>
+                        ★
+                      </span>
+                    )}
+                  </td>
                   <td>
                     <div className="il-name">{p.name || "Unnamed product"}</div>
                     {p.description && <div className="il-desc muted">{p.description}</div>}

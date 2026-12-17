@@ -16,7 +16,7 @@ export function minMaxText(p) {
 
 const SOURCE_BADGE = {
   link: ["↗", "Pulled from link"],
-  import: ["I", "Imported from dashboard"],
+  import: ["I", "Imported"],
   verified: ["✓", "Verified catalog match"],
   manual: ["M", "Manual entry"],
   demo: ["D", "Demo data"],
