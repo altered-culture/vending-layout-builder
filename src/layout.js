@@ -179,7 +179,7 @@ export function capacity(layout) {
 const isStr = (v) => typeof v === "string";
 const isQty = (v) => v === null || (typeof v === "number" && Number.isInteger(v) && v >= 0);
 const isImg = (v) => v === null || (isStr(v) && (/^data:image\/[a-z+.-]+;/i.test(v) || /^https?:\/\//i.test(v)));
-const SOURCES = ["manual", "demo", "link", "verified"];
+const SOURCES = ["manual", "demo", "link", "verified", "import"];
 
 // Validate an imported layout object. Rebuilds it placement by placement so
 // overlaps and bad references are caught.
@@ -271,4 +271,73 @@ export function slug(...parts) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "vending-layout"
   );
+}
+
+// ---------- drag and drop ----------
+
+// Move a coil product so it starts at (row, col), keeping its width.
+export function movePlacement(layout, id, row, col) {
+  const p = layout.placements.find((x) => x.id === id);
+  if (!p || p.type === "locker") return { ok: false, error: "Only coil products can move to a coil position.", layout };
+  if (p.row === row && p.col === col) return { ok: true, layout };
+  const span = checkSpan(layout, row, col, p.width, id);
+  if (!span.ok) return { ok: false, error: span.reason, layout };
+  return { ok: true, layout: touch(layout, { placements: layout.placements.map((x) => (x.id === id ? { ...x, row, col } : x)) }) };
+}
+
+// Swap two products' places (coil <-> coil, or locker <-> locker).
+export function swapPlacements(layout, idA, idB) {
+  const a = layout.placements.find((x) => x.id === idA);
+  const b = layout.placements.find((x) => x.id === idB);
+  if (!a || !b || a.id === b.id) return { ok: false, error: "Nothing to swap.", layout };
+  if ((a.type === "locker") !== (b.type === "locker"))
+    return { ok: false, error: "Coil products and locker items can't swap places.", layout };
+  if (a.type === "locker") {
+    const placements = layout.placements.map((x) =>
+      x.id === a.id ? { ...x, lockerId: b.lockerId } : x.id === b.id ? { ...x, lockerId: a.lockerId } : x
+    );
+    return { ok: true, layout: touch(layout, { placements }) };
+  }
+  let next = { ...layout, placements: layout.placements.filter((x) => x.id !== a.id && x.id !== b.id) };
+  const tryPlace = (orderA, orderB) => {
+    let l = next;
+    for (const [p, row, col] of [orderA, orderB]) {
+      const span = checkSpan(l, row, col, p.width);
+      if (!span.ok) return null;
+      l = { ...l, placements: [...l.placements, { ...p, row, col }] };
+    }
+    return l;
+  };
+  // Straight swap of start positions.
+  let placed = tryPlace([a, b.row, b.col], [b, a.row, a.col]);
+  // Neighbours of different widths in one row: reorder the pair inside the
+  // block they already share, so A takes B's side and B takes A's side.
+  if (!placed && a.row === b.row) {
+    const start = Math.min(a.col, b.col);
+    const first = a.col < b.col ? b : a; // whichever was on the right goes left
+    const second = first === a ? b : a;
+    const contiguous = Math.max(a.col, b.col) === start + (a.col < b.col ? a.width : b.width);
+    if (contiguous) placed = tryPlace([first, a.row, start], [second, a.row, start + first.width]);
+  }
+  if (!placed) return { ok: false, error: "Those two don't fit in each other's spots (different widths). Move one to an empty spot first.", layout };
+  // keep original list order
+  const byId = new Map(placed.placements.map((x) => [x.id, x]));
+  return { ok: true, layout: touch(layout, { placements: layout.placements.map((x) => byId.get(x.id) || x) }) };
+}
+
+// Move a locker item into another (empty) compartment.
+export function moveToLocker(layout, id, lockerId) {
+  const p = layout.placements.find((x) => x.id === id);
+  if (!p || p.type !== "locker") return { ok: false, error: "Only locker items can move into a locker.", layout };
+  if (layout.placements.some((x) => x.type === "locker" && x.lockerId === lockerId && x.id !== id))
+    return { ok: false, error: "That compartment is already full.", layout };
+  return { ok: true, layout: touch(layout, { placements: layout.placements.map((x) => (x.id === id ? { ...x, lockerId } : x)) }) };
+}
+
+// Find the (row, col) whose position label matches text (e.g. "23").
+export function findPosition(layout, text) {
+  const t = String(text ?? "").trim().toLowerCase();
+  if (!t) return null;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (label(layout, r, c).trim().toLowerCase() === t) return { row: r, col: c };
+  return null;
 }

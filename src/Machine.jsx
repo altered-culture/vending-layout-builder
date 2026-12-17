@@ -16,6 +16,7 @@ export function minMaxText(p) {
 
 const SOURCE_BADGE = {
   link: ["↗", "Pulled from link"],
+  import: ["I", "Imported from dashboard"],
   verified: ["✓", "Verified catalog match"],
   manual: ["M", "Manual entry"],
   demo: ["D", "Demo data"],
@@ -67,7 +68,7 @@ export default function Machine(props) {
         const tag = p.width > 1 ? `${lbl}–${endLbl}` : lbl;
         cells.push(
           edit ? (
-            <button type="button" key={p.id} className={cls} style={style} aria-label={`${tag}: ${p.name || p.sku}. Edit`} onClick={() => props.onPlacement?.(p)}>
+            <button type="button" key={p.id} className={cls} style={style} aria-label={`${tag}: ${p.name || p.sku}. Edit`} data-drag-id={p.id} data-drop="item" data-id={p.id} onClick={() => props.onPlacement?.(p)}>
               <Card p={p} tag={tag} showMinMax={showMinMax} edit />
             </button>
           ) : (
@@ -80,7 +81,7 @@ export default function Machine(props) {
         const style = { gridColumn: `${c + 1}`, gridRow: 1 };
         cells.push(
           edit ? (
-            <button type="button" key={`e${c}`} className="slot empty" style={style} aria-label={`Position ${lbl}, empty. Add product`} onClick={() => props.onCell?.(r, c)}>
+            <button type="button" key={`e${c}`} className="slot empty" style={style} aria-label={`Position ${lbl}, empty. Add product`} data-drop="cell" data-row={r} data-col={c} onClick={() => props.onCell?.(r, c)}>
               <span className="card-top">
                 <span className="pos-badge">{lbl}</span>
               </span>
@@ -113,7 +114,7 @@ export default function Machine(props) {
   const byLocker = new Map(layout.placements.filter((p) => p.type === "locker").map((p) => [p.lockerId, p]));
 
   return (
-    <div className={`machine mode-${mode}`}>
+    <div className={`machine mode-${mode}`} {...(props.dragHandlers || {})}>
       <div className="cabinet">
         <div className="cab-top" />
         <div className="cab-body">
@@ -167,7 +168,7 @@ export default function Machine(props) {
               return (
                 <div key={l.id} className={`locker${p ? " filled" : ""}${p && p.id === activeId ? " active" : ""}`}>
                   {edit ? (
-                    <button type="button" className="lk-door" onClick={() => props.onLocker?.(l)}>
+                    <button type="button" className="lk-door" data-drop="locker" data-locker-id={l.id} data-drag-id={p ? p.id : undefined} data-id={p ? p.id : undefined} onClick={() => props.onLocker?.(l)}>
                       {inner}
                     </button>
                   ) : (

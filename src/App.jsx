@@ -4,11 +4,13 @@ import Editor, { NEW_LOCKER } from "./Editor.jsx";
 import Preview from "./Preview.jsx";
 import GrabSetup from "./GrabSetup.jsx";
 import ItemList from "./ItemList.jsx";
+import useDragMove from "./useDragMove.js";
+import DashboardImport from "./DashboardImport.jsx";
 import { demoLayout } from "./demo.js";
 import { downloadJson } from "./download.js";
 import {
   APP_ID, COLS, addLocker, capacity, checkSpan, defaultLabels, deleteLocker, label, machineTitle, minMaxError,
-  newLayout, parseLayout, parseQty, removePlacement, renameLocker, slug, uid, upsertPlacement, widthFor,
+  moveToLocker, movePlacement, newLayout, parseLayout, parseQty, removePlacement, swapPlacements, renameLocker, slug, uid, upsertPlacement, widthFor,
 } from "./layout.js";
 import { bootLibrary, deleteMachine, makeRecord, saveMachine, setActiveId } from "./storage.js";
 import Icon, { LogoMark } from "./Icon.jsx";
@@ -70,6 +72,7 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [storageError, setStorageError] = useState(null);
   const [ask, setAsk] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
   const importRef = useRef(null);
   const loadedRef = useRef(null); // layout object as loaded from storage (skip autosaving it)
   const pendingRef = useRef(null);
@@ -282,6 +285,36 @@ export default function App() {
     closeEditor();
   }
 
+  // ---------- drag and drop ----------
+  function dropResult(id, drop) {
+    if (!drop) return { ok: false, layout };
+    if (drop.kind === "cell") return movePlacement(layout, id, drop.row, drop.col);
+    if (drop.kind === "item") return swapPlacements(layout, id, drop.id);
+    if (drop.kind === "locker") return drop.id ? swapPlacements(layout, id, drop.id) : moveToLocker(layout, id, drop.lockerId);
+    return { ok: false, layout };
+  }
+  const drag = useDragMove({
+    enabled: view === "edit" && !picking,
+    canDrop: (id, drop) => dropResult(id, drop).ok,
+    onDrop: (id, drop) => {
+      const r = dropResult(id, drop);
+      if (!r.ok) return r.error && setNotice({ kind: "error", text: r.error });
+      if (draft && (draft.id === id || draft.id === drop.id)) closeEditor();
+      setLayout(r.layout);
+    },
+  });
+
+  async function onDashboardImport(lay, target, result) {
+    setImportOpen(false);
+    const msg = `Imported ${result.placed} product${result.placed === 1 ? "" : "s"}${result.skipped.length ? ` (${result.skipped.length} skipped)` : ""}.`;
+    if (target === "new") await addMachine(lay, `${msg} Saved as a new machine.`);
+    else {
+      closeEditor();
+      setLayout(lay);
+      setNotice({ kind: result.skipped.length ? "warn" : "ok", text: msg });
+    }
+  }
+
   // ---------- import / export ----------
   function exportCurrent() {
     downloadJson(layout, `${slug(layout.customer, layout.machine)}-layout.json`);
@@ -409,6 +442,9 @@ export default function App() {
           <button type="button" className="btn danger" onClick={removeMachine} data-testid="del-machine">
             <Icon name="trash" /> Delete
           </button>
+          <button type="button" className="btn" onClick={() => setImportOpen(true)} data-testid="dash-import">
+            <Icon name="table" /> Import from dashboard
+          </button>
           <button type="button" className="btn ghost" onClick={loadDemo}>
             <Icon name="star" /> Add demo
           </button>
@@ -469,6 +505,7 @@ export default function App() {
             mode="edit"
             showMinMax={layout.showMinMax}
             showLockers
+            dragHandlers={drag}
             highlight={highlight}
             activeId={draft?.id}
             onCell={onCell}
@@ -529,12 +566,15 @@ export default function App() {
         </details>
         <GrabSetup />
         <p className="muted small">
-          Tap an empty position to add a product, then paste a product link and press Pull to fill in the name, description and
-          photo (or use the Grab bookmark for sites that block Pull). Tap a product to edit, move, or remove it. ↗ = pulled from link, M = manual entry, D = demo data. Machines are
-          saved in this browser on this device — use Back up all / Import JSON to move them to another device.
+          Tap an empty position to add a product, then paste a product link and press Pull (or use the Grab bookmark) to
+          fill in the name, description and photo. Tap a product to edit it. Drag a product to move it, or drop it on
+          another product to swap them — on a touchscreen, press and hold first. Import from dashboard builds a machine
+          from rows copied out of the vending dashboard. ↗ = pulled from link, I = imported, M = manual entry, D = demo
+          data. Machines are saved in this browser on this device — use Back up all / Import JSON to move them.
         </p>
       </section>
       {ask && <Dialog ask={ask} onClose={() => setAsk(null)} />}
+      {importOpen && <DashboardImport current={layout} onClose={() => setImportOpen(false)} onImport={onDashboardImport} />}
     </div>
   );
 }

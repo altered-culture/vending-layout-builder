@@ -20,7 +20,7 @@ function loadScript(src) {
   });
 }
 
-function loadExcelJS() {
+export function loadExcelJS() {
   if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
   if (!loading) {
     loading = (async () => {

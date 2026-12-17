@@ -23,6 +23,16 @@ machines as you like and switch between them.
   Min/Max and link. Click a row to edit it. **Export to Excel** downloads an `.xlsx`
   with the photos embedded and clickable product links. The spreadsheet library loads
   only when you export.
+- **Drag and drop.** Drag a product to an empty spot to move it, or onto another
+  product to swap the two. Lockers work the same way. On a phone or tablet, press and
+  hold a product for a moment, then drag. Green means the drop fits; red means it
+  doesn't, and nothing changes.
+- **Import from dashboard.** Copy the List View table from the vending dashboard (from
+  the header row down) and paste it into **Import from dashboard**, or choose a
+  CSV/Excel file. Check the column guesses, then import into a new machine or replace
+  the current one's items. Neighbouring positions like `40,41` become a double coil,
+  `L1`-style positions become lockers, and rows whose position isn't on the machine
+  are listed and skipped.
 - **Machine library.** Every machine is saved automatically in the browser (IndexedDB,
   which has plenty of room for photos). Use the **Machine** dropdown to switch.
   **+ New**, **Duplicate** and **Delete** work on the current machine, and the

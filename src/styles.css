@@ -273,3 +273,38 @@ body{
 @media (max-width:760px){.app{padding:10px 10px 24px}.topbar{border-radius:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:1000px){.details{grid-template-columns:1fr 1fr}.capacity{grid-column:1/-1}}
+
+/* ---------- drag and drop ---------- */
+.mode-edit [data-drag-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mode-edit [data-drag-id] img{-webkit-user-drag:none;pointer-events:none}
+body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.drag-ghost{position:fixed!important;left:0;top:0;z-index:1000;pointer-events:none;opacity:.92;margin:0!important;box-shadow:0 18px 30px -10px rgba(16,40,80,.55)!important;outline:3px solid #f5a623;border-radius:6px;background:#fff}
+.drag-source{opacity:.35}
+.drop-ok{outline:3px solid var(--ok)!important;outline-offset:-2px;background:#e3f4e7!important}
+.drop-bad{outline:3px solid var(--danger)!important;outline-offset:-2px;background:#fbe4e2!important}
+.src-import{background:#6d4bd1}
+
+/* ---------- dashboard import dialog ---------- */
+.import-card{width:min(1060px,96vw);max-height:92vh;overflow:auto;gap:12px;padding:16px 18px}
+.imp-head{display:flex;align-items:center;justify-content:space-between}
+.imp-head h2{font-size:19px;font-weight:800}
+.imp-steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px}
+.imp-paste{min-height:150px;border:2px dashed #9fc0e6;border-radius:14px;background:#f5f9fe;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#1f5fae;font-weight:600;cursor:text;outline:none;caret-color:transparent}
+.imp-paste:focus{border-color:var(--accent);background:#eaf3fd;box-shadow:var(--ring)}
+.imp-or{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.imp-table{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:10px}
+.imp-table table{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.imp-table th{position:sticky;top:0;background:#f1f5fa;padding:6px;z-index:1}
+.imp-table th select{font-size:12.5px;padding:4px 6px;border:1px solid #c5ccd4;border-radius:6px;background:#fff;max-width:170px}
+.imp-table td{border-top:1px solid var(--line);padding:5px 8px;vertical-align:top;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.imp-table td img{width:34px;height:34px;object-fit:contain;display:block}
+.imp-table td.ignored{color:#a7b1bc}
+.imp-table tr.is-header td{font-weight:700;background:#fafbfd}
+.imp-options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.imp-options .check{min-height:34px;font-weight:500}
+.imp-name{min-height:40px;font-size:15px;padding:6px 10px;border:1px solid #d3dce7;border-radius:10px;margin:0 0 4px 30px;max-width:340px}
+.imp-summary{border-radius:10px;padding:10px 12px;font-size:14px}
+.imp-summary.ok{background:#e7f4ea;border:1px solid #b7dfc1}
+.imp-summary.warn{background:#fff7e6;border:1px solid #f2d79a}
+.imp-summary ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+@media (max-width:760px){.imp-options{grid-template-columns:1fr}}
