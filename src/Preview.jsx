@@ -3,6 +3,7 @@ import { toPng } from "html-to-image";
 import Machine from "./Machine.jsx";
 import { slug } from "./layout.js";
 import { downloadBlob } from "./download.js";
+import Icon from "./Icon.jsx";
 
 export default function Preview({ layout, showLockers, onBack, onToggleMinMax, notice, setNotice }) {
   const stageRef = useRef(null);
@@ -58,7 +59,7 @@ export default function Preview({ layout, showLockers, onBack, onToggleMinMax, n
     <div className="preview">
       <header className="pv-bar">
         <button type="button" className="btn" onClick={onBack}>
-          ← Edit
+          <Icon name="back" /> Edit
         </button>
         <label className="check">
           <input type="checkbox" checked={layout.showMinMax} onChange={(e) => onToggleMinMax(e.target.checked)} />
@@ -66,7 +67,7 @@ export default function Preview({ layout, showLockers, onBack, onToggleMinMax, n
         </label>
         <span className="spacer" />
         <button type="button" className="btn primary" onClick={exportPng} disabled={exporting}>
-          {exporting ? "Exporting…" : "Export PNG"}
+          <Icon name="image" /> {exporting ? "Exporting…" : "Export PNG"}
         </button>
       </header>
       {notice && <div className={`banner ${notice.kind}`}>{notice.text}</div>}
@@ -92,7 +93,7 @@ export default function Preview({ layout, showLockers, onBack, onToggleMinMax, n
             <div className="modal-actions">
               <span className="muted small">On iPad you can also press and hold the image to save it to Photos.</span>
               <button type="button" className="btn primary" onClick={download}>
-                Download PNG
+                <Icon name="download" /> Download PNG
               </button>
               <button type="button" className="btn" onClick={() => setPng(null)}>
                 Close

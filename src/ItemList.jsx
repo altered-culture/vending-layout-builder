@@ -2,6 +2,7 @@ import { useState } from "react";
 import { itemRows } from "./itemList.js";
 import { exportExcel } from "./excel.js";
 import { Placeholder } from "./Machine.jsx";
+import Icon from "./Icon.jsx";
 
 export default function ItemList({ layout, onOpen, setNotice }) {
   const rows = itemRows(layout);
@@ -25,7 +26,7 @@ export default function ItemList({ layout, onOpen, setNotice }) {
           Item list <span className="muted">· {rows.length} product{rows.length === 1 ? "" : "s"}</span>
         </h2>
         <button type="button" className="btn primary" onClick={onExport} disabled={busy || !rows.length} data-testid="export-excel">
-          {busy ? "Exporting…" : "Export to Excel"}
+          <Icon name="table" /> {busy ? "Exporting…" : "Export to Excel"}
         </button>
       </div>
       {rows.length ? (
@@ -60,7 +61,7 @@ export default function ItemList({ layout, onOpen, setNotice }) {
                   <td>
                     {p.link ? (
                       <a href={p.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                        Open ↗
+                        Open <Icon name="link" size={14} />
                       </a>
                     ) : (
                       <span className="muted">—</span>

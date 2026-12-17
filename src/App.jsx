@@ -11,6 +11,7 @@ import {
   newLayout, parseLayout, parseQty, removePlacement, renameLocker, slug, uid, upsertPlacement, widthFor,
 } from "./layout.js";
 import { bootLibrary, deleteMachine, makeRecord, saveMachine, setActiveId } from "./storage.js";
+import Icon, { LogoMark } from "./Icon.jsx";
 
 function draftFrom(p) {
   return {
@@ -354,7 +355,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="logo-mark" aria-hidden>
-            ▦
+            <LogoMark />
           </span>
           <div>
             <h1>Vending Layout Builder</h1>
@@ -363,13 +364,13 @@ export default function App() {
         </div>
         <div className="actions">
           <button type="button" className="btn primary" onClick={() => (closeEditor(), setView("preview"))}>
-            Preview
+            <Icon name="eye" /> Preview
           </button>
           <button type="button" className="btn" onClick={exportCurrent}>
-            Export JSON
+            <Icon name="download" /> Export JSON
           </button>
           <button type="button" className="btn" onClick={() => importRef.current?.click()}>
-            Import JSON
+            <Icon name="upload" /> Import JSON
           </button>
           <input
             ref={importRef}
@@ -387,8 +388,8 @@ export default function App() {
 
       <section className="machine-bar" aria-label="Saved machines">
         <label className="field mb-select">
-          <span>
-            Machine <small className="muted">({machines.length} saved)</small>
+          <span className="mb-label">
+            <Icon name="layers" size={15} /> Machine <small className="muted">({machines.length} saved)</small>
           </span>
           <select value={activeId ?? ""} onChange={(e) => switchTo(e.target.value)} data-testid="machine-select">
             {sortedMachines.map((m) => (
@@ -400,19 +401,19 @@ export default function App() {
         </label>
         <div className="mb-actions">
           <button type="button" className="btn" onClick={newMachine} data-testid="new-machine">
-            + New
+            <Icon name="plus" /> New
           </button>
           <button type="button" className="btn" onClick={duplicateMachine} data-testid="dup-machine">
-            Duplicate
+            <Icon name="copy" /> Duplicate
           </button>
           <button type="button" className="btn danger" onClick={removeMachine} data-testid="del-machine">
-            Delete
+            <Icon name="trash" /> Delete
           </button>
           <button type="button" className="btn ghost" onClick={loadDemo}>
-            Add demo
+            <Icon name="star" /> Add demo
           </button>
           <button type="button" className="btn ghost" onClick={exportAll} title="Download every saved machine as one JSON file">
-            Back up all
+            <Icon name="archive" /> Back up all
           </button>
         </div>
       </section>

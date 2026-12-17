@@ -3,6 +3,7 @@ import { COLS, label, minMaxError, parseQty } from "./layout.js";
 import { fileToThumb, pullFromLink } from "./linkImport.js";
 import { Placeholder } from "./Machine.jsx";
 import { parsePayload, patchFromPayload, readClipboard, readTransfer } from "./pasteImport.js";
+import Icon from "./Icon.jsx";
 
 export const NEW_LOCKER = "__new__";
 
@@ -152,7 +153,7 @@ export default function Editor({ layout, draft, spanError, saveError, picking, o
           </form>
           <div className="paste-row">
             <button type="button" className="btn" onClick={onPasteButton} data-testid="paste-btn">
-              📋 Paste
+              <Icon name="clipboard" /> Paste
             </button>
             <span className="muted small">From the Grab bookmark, or a copied product image. Ctrl/⌘+V works too.</span>
           </div>

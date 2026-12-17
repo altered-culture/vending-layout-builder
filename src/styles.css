@@ -181,3 +181,95 @@ button.lk-door{cursor:pointer}
 .il-name{font-weight:600}
 .il-desc{font-size:12.5px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:560px}
 .item-list a{color:var(--accent);font-weight:600;white-space:nowrap}
+
+/* ================= Refresh theme (layered over the base styles) ================= */
+:root{--bg:#eef3f9;--panel:rgba(255,255,255,.86);--panel-line:rgba(19,65,128,.10);--shadow:0 1px 2px rgba(16,40,80,.06),0 10px 28px -14px rgba(16,40,80,.28);--ring:0 0 0 3px rgba(11,92,171,.2);--accent:#0b63c4;--teal:#0f9f8f}
+html{background:var(--bg)}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(1100px 520px at -5% -10%,rgba(44,109,189,.20),transparent 60%),
+    radial-gradient(900px 480px at 105% -5%,rgba(15,159,143,.14),transparent 60%),
+    radial-gradient(800px 600px at 50% 120%,rgba(44,109,189,.10),transparent 60%),
+    linear-gradient(rgba(31,95,174,.045) 1px,transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg,rgba(31,95,174,.045) 1px,transparent 1px) 0 0/28px 28px,
+    linear-gradient(180deg,#f6f9fd 0%,#e9eff7 100%);
+  background-attachment:fixed;
+}
+.icon{flex:none;display:block}
+.app{max-width:1720px;margin:0 auto;padding:16px 20px 32px}
+
+/* header */
+.topbar{background:linear-gradient(120deg,#134180 0%,#1f5fae 55%,#1a74c9 100%);color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:14px;box-shadow:0 14px 30px -18px rgba(19,65,128,.8);position:relative;overflow:hidden}
+.topbar::after{content:"";position:absolute;inset:0;background:radial-gradient(500px 160px at 85% 0%,rgba(255,255,255,.18),transparent 70%),linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/22px 22px;pointer-events:none}
+.topbar>*{position:relative;z-index:1}
+.brand h1{font-size:21px;font-weight:800;letter-spacing:-.01em}
+.brand p,.topbar .muted{color:rgba(255,255,255,.75)}
+.logo-mark{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.logo-svg{width:34px;height:34px}
+.topbar .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);color:#fff}
+.topbar .btn:hover{background:rgba(255,255,255,.22)}
+.topbar .btn.primary{background:#fff;border-color:#fff;color:#134180}
+.topbar .btn.primary:hover{background:#eaf2fc}
+
+/* buttons */
+.btn{border-radius:10px;border-color:#d3dce7;transition:background .15s,box-shadow .15s,border-color .15s,transform .05s;box-shadow:0 1px 0 rgba(16,40,80,.04)}
+.btn:hover:not(:disabled){background:#f3f7fc;border-color:#bccadb}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:focus-visible{outline:none;box-shadow:var(--ring)}
+.btn.primary{background:linear-gradient(180deg,#1b74d6,#0b5cb8);border-color:#0b5cb8;box-shadow:0 6px 14px -8px rgba(11,92,184,.8)}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,#1f7de3,#0d63c4);border-color:#0d63c4}
+.btn.ghost{box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:rgba(11,99,196,.08);border-color:transparent}
+.btn.danger:hover:not(:disabled){background:#fdecea;border-color:#e6b3ae}
+
+/* fields */
+.field{color:#40506a}
+.field input,.field select,.field textarea{background:#fbfdff;border-color:#d3dce7;border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.field input:hover,.field select:hover,.field textarea:hover{border-color:#bccadb}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#5b9be0;box-shadow:var(--ring)}
+
+/* panels */
+.machine-bar,.details,.lower,.item-list{background:var(--panel);border:1px solid var(--panel-line);border-radius:16px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.machine-bar{border-left:1px solid var(--panel-line);padding:12px 16px;margin-bottom:12px;background:linear-gradient(90deg,rgba(31,95,174,.07),transparent 40%),var(--panel)}
+.mb-label{display:inline-flex;align-items:center;gap:6px;color:#1f5fae}
+.details{padding:14px 16px;margin-bottom:12px}
+.cap-total strong{font-size:26px;background:linear-gradient(180deg,#1b74d6,#0f9f8f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.banner{border-radius:12px;box-shadow:0 1px 2px rgba(16,40,80,.05)}
+
+/* machine stage */
+.stage-scroll{padding:14px 6px 26px}
+.machine{filter:drop-shadow(0 22px 22px rgba(16,40,80,.22))}
+.row-stat{border-right:2px solid rgba(31,95,174,.18)}
+.slot.empty{background:#eef2f7}
+.mode-edit .slot.empty:hover,.mode-edit .slot.empty:focus-visible{background:#e3eefb;border-color:#8fb8e8}
+.mode-edit button.slot.card{transition:transform .12s,box-shadow .12s}
+.mode-edit button.slot.card:hover{transform:translateY(-1px);box-shadow:0 6px 12px -6px rgba(16,40,80,.4);z-index:2}
+
+/* editor */
+.editor{border-radius:18px;border:1px solid var(--panel-line);box-shadow:0 20px 50px -20px rgba(16,40,80,.45)}
+.ed-head{border-bottom:1px solid #eef2f7;padding:12px 10px 10px 18px;border-radius:18px 18px 0 0;background:linear-gradient(180deg,#f5f9fe,#fff)}
+.ed-body{padding:12px 18px 18px}
+.seg{border-radius:10px;border-color:#d3dce7}
+.seg button.on{background:linear-gradient(180deg,#1b74d6,#0b5cb8)}
+.thumb.big{border-radius:12px}
+
+/* lower panels */
+.item-list{padding:14px 16px 16px;margin-top:10px}
+.il-head h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.il-scroll{border-radius:12px;border-color:var(--panel-line);background:#fff}
+.item-list th{background:linear-gradient(180deg,#1f5fae,#1a529a)}
+.item-list a{display:inline-flex;align-items:center;gap:4px}
+.il-img img,.il-img .ph{border-radius:8px;border:1px solid #eef2f7}
+.lower{margin-top:12px;padding:10px 16px 14px}
+
+/* preview + modals */
+.preview{background:transparent}
+.pv-bar{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pv-sheet{border-radius:14px;box-shadow:0 24px 60px -24px rgba(16,40,80,.45)}
+.modal{background:rgba(12,24,44,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.modal-card{border-radius:16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5)}
+
+@media (max-width:760px){.app{padding:10px 10px 24px}.topbar{border-radius:12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:1000px){.details{grid-template-columns:1fr 1fr}.capacity{grid-column:1/-1}}
