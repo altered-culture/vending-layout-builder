@@ -1,6 +1,6 @@
 # Vending Layout Builder
 
-Mock up a 54-position coil vending cabinet with a side locker bank. Add products by
+Mock up a 60-position coil vending cabinet (10 coils per shelf, 10–69) with a side locker bank. Add products by
 pasting a product link, which pulls the name, description and photo. Set single or
 double coil widths and Min/Max, then preview and export a PNG. You can save as many
 machines as you like and switch between them.
