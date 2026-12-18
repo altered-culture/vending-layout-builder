@@ -1,6 +1,6 @@
 // Machine library: every saved vending machine lives in IndexedDB (room for
 // many layouts with photos; localStorage caps out around 5 MB).
-import { newLayout, parseLayout, uid } from "./layout.js";
+import { newLayout, parseLayout, uid, upgradeLayout } from "./layout.js";
 
 const DB_NAME = "vending-layout-builder";
 const STORE = "machines";
@@ -44,12 +44,19 @@ export function tx(mode, fn, storeName = STORE) {
 }
 
 export async function listMachines() {
-  const all = await tx("readonly", (s) => s.getAll());
-  return (all || []).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  const all = ((await tx("readonly", (s) => s.getAll())) || []).map(upgrade);
+  return all.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 }
 
-export function getMachine(id) {
-  return tx("readonly", (s) => s.get(id));
+// older machines had 9 positions per shelf: add the 10th
+function upgrade(rec) {
+  if (!rec?.layout) return rec;
+  const layout = upgradeLayout(rec.layout);
+  return layout === rec.layout ? rec : { ...rec, layout };
+}
+
+export async function getMachine(id) {
+  return upgrade(await tx("readonly", (s) => s.get(id)));
 }
 
 export function saveMachine(record) {

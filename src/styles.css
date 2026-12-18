@@ -43,7 +43,7 @@ h1,h2{margin:0}
 .rs-label{font-weight:700;color:var(--ink)}
 .lower{margin-top:6px;background:#fff;border-radius:10px;padding:8px 14px 12px}
 .labels-editor summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
-.labels-grid{display:grid;grid-template-columns:repeat(9,minmax(44px,64px));gap:4px;margin-bottom:8px}
+.labels-grid{display:grid;grid-template-columns:repeat(10,minmax(44px,64px));gap:4px;margin-bottom:8px}
 .labels-grid input{min-height:38px;font-size:16px;text-align:center;border:1px solid #c5ccd4;border-radius:6px;width:100%}
 .machine{display:flex;align-items:flex-end;gap:22px;flex:none}
 .cabinet{position:relative;padding-right:26px}
@@ -53,7 +53,7 @@ h1,h2{margin:0}
 .cab-base{height:14px;background:var(--fb-dark);border-radius:0 0 4px 4px}
 .glass{position:relative;background:#f3f5f8;border-radius:6px;padding:10px 8px 6px;box-shadow:inset 0 0 0 3px #dbe2ea,inset 0 3px 10px rgba(0,0,0,.18)}
 .sheen{position:absolute;inset:0;border-radius:6px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 70%,rgba(255,255,255,.16) 82%,rgba(255,255,255,0) 92%)}
-.shelf-grid{display:grid;grid-template-columns:repeat(9,var(--cw));grid-template-rows:var(--ch);column-gap:4px;position:relative}
+.shelf-grid{display:grid;grid-template-columns:repeat(10,var(--cw));grid-template-rows:var(--ch);column-gap:4px;position:relative}
 .shelf-lip{height:var(--lip);margin:0 -3px;background:linear-gradient(#cfd6de,#98a4b1);border-radius:2px;box-shadow:0 2px 2px rgba(0,0,0,.15)}
 .slot{position:relative;display:flex;flex-direction:column;align-items:stretch;border:1px solid #d6dce3;background:#fff;border-radius:4px;padding:4px;margin:0 0 2px;text-align:left;overflow:hidden;min-width:0;min-height:0;touch-action:manipulation}
 button.slot{cursor:pointer}
@@ -381,3 +381,17 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 .card-top{gap:3px}
 .card-top .sku{font-size:11px;letter-spacing:-.02em}
 .slot.card .card-top .src{position:absolute;top:27px;right:5px;z-index:1;box-shadow:0 0 0 2px #fff}
+
+/* 10 coils per shelf: slightly narrower coils and side panels; in the editor the
+   locker bank moves under the cabinet when the window is too narrow for both */
+:root{--cw:88px}
+.row-stats{width:84px}
+.control-panel{width:124px}
+.locker-bank{width:232px}
+.machine{gap:16px}
+.machine.mode-edit{flex:1 1 0;flex-wrap:wrap;row-gap:18px}
+.slot.card .pos-badge{padding:0 4px;min-width:20px}
+.card-top .sku{letter-spacing:-.035em}
+.cp-screen{padding:8px 6px}
+.cp-screen-title{font-size:13px;word-break:normal;overflow-wrap:anywhere;hyphens:auto}
+.cp-screen-sub{font-size:11px;word-break:normal;overflow-wrap:break-word;hyphens:auto}

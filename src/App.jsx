@@ -13,7 +13,7 @@ import { bootProducts, deleteProduct, draftPatch, isStandard, listProducts, merg
 import { demoLayout } from "./demo.js";
 import { downloadJson } from "./download.js";
 import {
-  APP_ID, COLS, addLocker, capacity, checkSpan, defaultLabels, deleteLocker, label, machineTitle, minMaxError,
+  APP_ID, COLS, ROWS, addLocker, capacity, checkSpan, defaultLabels, deleteLocker, label, machineTitle, minMaxError,
   moveToLocker, movePlacement, newLayout, parseLayout, parseQty, removePlacement, swapPlacements, renameLocker, slug, uid, upsertPlacement, widthFor,
 } from "./layout.js";
 import { bootLibrary, deleteMachine, listMachines, makeRecord, saveMachine, setActiveId } from "./storage.js";
@@ -596,7 +596,7 @@ export default function App() {
           </span>
           <div>
             <h1>Vending Layout Builder</h1>
-            <p className="muted">Coil cabinet mockup · 54 motor positions</p>
+            <p className="muted">Coil cabinet mockup · {ROWS * COLS} motor positions</p>
           </div>
         </div>
         <div className="actions">
@@ -779,7 +779,7 @@ export default function App() {
             )}
           </div>
           <button type="button" className="btn ghost" onClick={() => patch({ labels: defaultLabels() })}>
-            Reset to 10–68
+            Reset to {defaultLabels()[0][0]}–{defaultLabels()[ROWS - 1][COLS - 1]}
           </button>
         </details>
         <GrabSetup />

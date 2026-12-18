@@ -2,12 +2,33 @@
 // Ported from the original single-file builder; same JSON shape (version 1).
 
 export const ROWS = 6;
-export const COLS = 9;
+export const COLS = 10; // 10 coils per shelf: 10–19, 20–29 … 60–69
 export const APP_ID = "vending-layout-builder";
 const LEGACY_APP_IDS = ["fastenal-vending-layout-builder"];
 
 export function uid() {
   return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+}
+
+// Machines made when shelves had 9 positions get the 10th one (19, 29 … 69);
+// products keep their positions. Returns the same object when nothing changes.
+export function padLabels(labels) {
+  if (!Array.isArray(labels) || !labels.every((r) => Array.isArray(r) && r.length >= 1 && r.length <= COLS)) return labels;
+  if (labels.every((r) => r.length === COLS)) return labels;
+  return labels.map((row, r) => {
+    const out = [...row];
+    while (out.length < COLS) {
+      const n = Number(out[out.length - 1]);
+      out.push(Number.isInteger(n) ? String(n + 1) : String((r + 1) * 10 + out.length));
+    }
+    return out;
+  });
+}
+
+export function upgradeLayout(layout) {
+  if (!layout || !Array.isArray(layout.labels)) return layout;
+  const labels = padLabels(layout.labels);
+  return labels === layout.labels ? layout : { ...layout, labels };
 }
 
 export function defaultLabels() {
@@ -192,9 +213,10 @@ export function parseLayout(obj) {
 
   let labels = defaultLabels();
   if (obj.labels !== undefined) {
-    if (Array.isArray(obj.labels) && obj.labels.length === ROWS && obj.labels.every((r) => Array.isArray(r) && r.length === COLS && r.every(isStr)))
-      labels = obj.labels;
-    else errors.push("Position labels must be 6 rows of 9 text labels.");
+    const padded = padLabels(obj.labels);
+    if (Array.isArray(padded) && padded.length === ROWS && padded.every((r) => Array.isArray(r) && r.length === COLS && r.every(isStr)))
+      labels = padded;
+    else errors.push(`Position labels must be ${ROWS} rows of ${COLS} text labels.`);
   }
 
   const lockers = [];
