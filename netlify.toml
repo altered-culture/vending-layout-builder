@@ -4,3 +4,8 @@
 
 [functions]
   node_bundler = "esbuild"
+
+[[headers]]
+  for = "/vendor/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"

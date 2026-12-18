@@ -351,3 +351,33 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 .pw-row input{flex:1}
 .team-card .spacer{flex:1}
 .danger-text{color:var(--danger)!important}
+
+/* ---------- import from dashboard ---------- */
+.import-card{width:min(980px,96vw);max-height:92vh;overflow:auto;gap:12px;padding:16px 18px}
+.imp-drop{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border:2px dashed #9fc0e6;border-radius:14px;background:#f5f9fe;text-align:left}
+.imp-drop.over{border-color:var(--accent);background:#eaf3fd}
+.imp-drop.done{flex-direction:row;justify-content:space-between;padding:10px 14px;border-style:solid;border-color:#b7dfc1;background:#f1faf3}
+.imp-steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;align-self:stretch}
+.imp-table{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:12px}
+.imp-table table{border-collapse:collapse;width:100%;font-size:13.5px}
+.imp-table th{position:sticky;top:0;background:linear-gradient(180deg,#1f5fae,#1a529a);color:#fff;text-align:left;padding:7px 10px;font-size:13px;white-space:nowrap}
+.imp-table td{border-top:1px solid var(--line);padding:5px 10px;vertical-align:top}
+.imp-table tr.warn td{background:#fff8e6}
+.imp-table tr.bad td{background:#fdecea;color:#a1271b}
+.imp-options{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.imp-target{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.imp-target legend,.imp-options>div>.check{font-weight:700}
+.imp-target .check{min-height:34px}
+.imp-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 6px 30px}
+.imp-fields .field{margin:0}
+.imp-summary{border-radius:10px;padding:10px 12px;font-size:14px}
+.imp-summary.ok{background:#e7f4ea;border:1px solid #b7dfc1}
+.imp-summary.warn{background:#fff7e6;border:1px solid #f2d79a}
+.note.warn{color:#7a5400}
+.sku-row a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+@media (max-width:760px){.imp-options{grid-template-columns:1fr}.imp-fields{grid-template-columns:1fr;margin-left:0}}
+/* SKU gets the whole card header; the source badge moves onto the photo */
+.slot.card{position:relative}
+.card-top{gap:3px}
+.card-top .sku{font-size:11px;letter-spacing:-.02em}
+.slot.card .card-top .src{position:absolute;top:27px;right:5px;z-index:1;box-shadow:0 0 0 2px #fff}

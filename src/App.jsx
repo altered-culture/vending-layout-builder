@@ -7,6 +7,7 @@ import ItemList from "./ItemList.jsx";
 import useDragMove from "./useDragMove.js";
 import ProductsPanel from "./ProductsPanel.jsx";
 import TeamPanel from "./TeamPanel.jsx";
+import DashboardImport from "./DashboardImport.jsx";
 import { getTeam, leaveTeam, setTeam, syncTeam } from "./team.js";
 import { bootProducts, deleteProduct, draftPatch, isStandard, listProducts, mergeBackup, mergeMany, placementsOf, productKey, putProducts } from "./products.js";
 import { demoLayout } from "./demo.js";
@@ -86,6 +87,7 @@ export default function App() {
   const [team, setTeamState] = useState(getTeam);
   const [teamStatus, setTeamStatus] = useState({ state: "idle" });
   const [teamOpen, setTeamOpen] = useState(false);
+  const [dashOpen, setDashOpen] = useState(false);
   const teamRef = useRef(team);
   teamRef.current = team;
   const activeIdRef = useRef(null);
@@ -488,6 +490,23 @@ export default function App() {
     },
   });
 
+  // ---------- import from dashboard ----------
+  const knownCustomers = useMemo(
+    () => [...new Set([...machines.map((m) => m.layout.customer), ...products.flatMap((p) => [...(p.customers || []), ...(p.standards || [])])].map((c) => (c || "").trim()).filter(Boolean))],
+    [machines, products]
+  );
+
+  async function onDashboardImport(lay, target, result) {
+    setDashOpen(false);
+    const msg = `Imported ${result.placed} product${result.placed === 1 ? "" : "s"} from the dashboard${result.skipped ? ` (${result.skipped} skipped)` : ""}.`;
+    if (target === "new") await addMachine(lay, `${msg} Saved as a new machine.`);
+    else {
+      closeEditor();
+      setLayout(lay);
+      setNotice({ kind: result.skipped ? "warn" : "ok", text: msg });
+    }
+  }
+
   // ---------- import / export ----------
   function exportCurrent() {
     downloadJson(layout, `${slug(layout.customer, layout.machine)}-layout.json`);
@@ -628,6 +647,9 @@ export default function App() {
           <button type="button" className="btn danger" onClick={removeMachine} data-testid="del-machine">
             <Icon name="trash" /> Delete
           </button>
+          <button type="button" className="btn" onClick={() => (closeEditor(), setDashOpen(true))} data-testid="dash-import">
+            <Icon name="table" /> Import from dashboard
+          </button>
           <button type="button" className="btn" onClick={() => (closeEditor(), setProductsOpen(true))} data-testid="open-products">
             <Icon name="box" /> Saved products <small className="muted">({products.length})</small>
           </button>
@@ -766,7 +788,8 @@ export default function App() {
           fill in the name, description and photo. Tap a product to edit it. Drag a product to move it, or drop it on
           another product to swap them — on a touchscreen, press and hold first. Every product you save is remembered
           in Saved products: search it from the editor to reuse it in any machine, and mark a customer's standard items
-          (same glasses, same PPE…) so they show first and you can see which ones a machine is missing. ↗ = pulled from
+          (same glasses, same PPE…) so they show first and you can see which ones a machine is missing. Import from
+          dashboard reads a machine's List View saved as PDF (SKU and motor position) to start from an existing machine. ↗ = pulled from
           link, M = manual entry, D = demo data. Machines are saved in this browser; turn on Team sharing to share them with coworkers, or use Back up
           all / Import JSON to move them by file.
         </p>
@@ -782,6 +805,9 @@ export default function App() {
           onPlace={placeProduct}
           setNotice={setNotice}
         />
+      )}
+      {dashOpen && (
+        <DashboardImport current={layout} products={products} customers={knownCustomers} onClose={() => setDashOpen(false)} onImport={onDashboardImport} />
       )}
       {teamOpen && (
         <TeamPanel

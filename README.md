@@ -37,6 +37,16 @@ machines as you like and switch between them.
   shows which standards the current machine is missing, with **Add to machine** for
   each. The list (or one customer's standards) exports to Excel. **Back up all**
   includes saved products.
+- **Import from dashboard.** To start from a machine that already exists, open its
+  List View in the vending dashboard, print it and choose *Save as PDF*, then press
+  **Import from dashboard** and choose the PDF. The SKU and Motor Positions of every row
+  are read (`10,11` = one product across both coils, a double coil); other columns and the
+  printout's pictures are ignored. Customer, machine name and location come from the
+  printout's title, and the customer reuses a matching name already in the app (e.g.
+  `JCB`) so its standards line up. SKUs already in Saved products get their full name,
+  photo and link; the rest get a Fastenal product link built from the SKU (and,
+  optionally, the dashboard's short description as a temporary name). Import into a new
+  machine, or replace the current machine's products. The PDF reader loads only when used.
 - **Machine library.** Every machine is saved automatically in the browser (IndexedDB,
   which has plenty of room for photos). Use the **Machine** dropdown to switch.
   **+ New**, **Duplicate** and **Delete** work on the current machine, and the

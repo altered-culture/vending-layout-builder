@@ -41,4 +41,7 @@ await writeFile("dist/index.html", html);
 // Spreadsheet library, loaded on demand by src/excel.js
 await mkdir("dist/vendor", { recursive: true });
 await copyFile("node_modules/exceljs/dist/exceljs.min.js", "dist/vendor/exceljs.min.js");
+// PDF reader (legacy build: works on older iPads / Safari), loaded on demand by src/dashboardPdf.js
+await copyFile("node_modules/pdfjs-dist/legacy/build/pdf.min.mjs", "dist/vendor/pdf.min.mjs");
+await copyFile("node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "dist/vendor/pdf.worker.min.mjs");
 console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB · bookmarklet ${(bookmarklet.length / 1024).toFixed(1)} KB`);

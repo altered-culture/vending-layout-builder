@@ -164,6 +164,11 @@ export default function Editor({ layout, products = [], draft, spanError, saveEr
                 onChange={(e) => onChange({ link: e.target.value })}
               />
             </label>
+            {/^https?:\/\//i.test(draft.link.trim()) && (
+              <a className="btn" href={draft.link.trim()} target="_blank" rel="noopener noreferrer" title="Open the product page in a new tab" data-testid="open-link">
+                Open <Icon name="link" size={14} />
+              </a>
+            )}
             <button type="submit" className="btn primary" disabled={pulling || !draft.link.trim()} data-testid="pull-btn">
               {pulling ? "Pulling…" : "Pull"}
             </button>

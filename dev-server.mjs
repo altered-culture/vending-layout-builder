@@ -30,7 +30,7 @@ createServer(async (req, res) => {
   try {
     const file = url.pathname.startsWith("/vendor/") && !url.pathname.includes("..") ? `dist${url.pathname}` : "dist/index.html";
     const body = await readFile(file);
-    res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" });
+    res.writeHead(200, { "content-type": /\.m?js$/.test(file) ? "text/javascript" : "text/html; charset=utf-8" });
     res.end(body);
   } catch {
     res.writeHead(500).end("Run npm run build first.");
